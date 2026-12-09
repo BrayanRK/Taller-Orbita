@@ -1,0 +1,136 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/orbita-192.png"><link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#14121b"><title>Taller Órbita · Expediente en Vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --paper:#f2ead7;
+ --charcoal:#14121b;
+ --amber:#e6aa53;
+ --ease:cubic-bezier(.65,0,.25,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--charcoal);color:var(--paper)}
+main{
+ height:100dvh;overflow:hidden;position:relative;
+ --ink:var(--paper);--gold:var(--amber);
+ font-family:'IBM Plex Mono',ui-monospace,monospace;
+}
+main:after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:4;opacity:.05;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+canvas{display:block}
+
+/* ───── Transición: barrido diagonal con filo ámbar + tarjeta de escena ───── */
+#sceneEdge,#sceneWipe{
+ position:absolute;inset:0;z-index:15;pointer-events:none;
+ clip-path:polygon(0 -140%,100% -150%,100% -10%,0 -20%);
+ transition:clip-path .46s var(--ease);
+}
+#sceneEdge{background:var(--gold)}
+#sceneWipe{background:var(--charcoal);transition-delay:.07s}
+#sceneEdge.cover,#sceneWipe.cover{clip-path:polygon(0 -20%,100% -30%,100% 130%,0 120%)}
+#sceneEdge.exit,#sceneWipe.exit{clip-path:polygon(0 110%,100% 100%,100% 260%,0 250%)}
+#sceneWipe.exit{transition-delay:0s}
+#sceneEdge.exit{transition-delay:.07s}
+#sceneEdge.snap,#sceneWipe.snap{transition:none}
+
+#sceneCard{
+ position:absolute;z-index:16;left:8%;right:8%;top:42%;pointer-events:none;
+ text-align:left;opacity:0;transform:translateY(14px);
+ transition:opacity .28s ease,transform .38s var(--ease);
+}
+#sceneCard.show{opacity:1;transform:translateY(0)}
+#sceneCard p{
+ margin:0 0 10px;font:600 clamp(10px,1.6vmin,13px)/1.2 'IBM Plex Mono',monospace;
+ letter-spacing:.2em;text-transform:uppercase;color:var(--gold);
+}
+#sceneCard h2{
+ margin:0;font:800 clamp(44px,10vmin,112px)/.92 'Barlow Condensed',sans-serif;
+ text-transform:uppercase;color:var(--ink);letter-spacing:.01em;
+ border-left:5px solid var(--gold);padding-left:14px;
+}
+
+/* HUD se apaga mientras cambia la escena */
+header,#viewerCard,#caption{transition:opacity .25s ease}
+main.switching header,main.switching #viewerCard,main.switching #caption{opacity:0!important}
+
+/* ───── HUD mínimo: una sola línea arriba ───── */
+header{
+ position:absolute;z-index:3;left:5%;right:5%;top:clamp(34px,4.6vh,60px);
+ color:var(--ink);pointer-events:none;
+}
+header .form-code,header h1,header p,header .cmds{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
+}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tag{
+ display:inline-flex;align-items:center;gap:7px;min-width:0;
+ padding:5px 10px;border-radius:2px;
+ background:rgba(20,18,27,.82);
+ font:600 clamp(9px,1.45vmin,12px)/1 'IBM Plex Mono',monospace;
+ letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ border-left:3px solid var(--gold);
+}
+#telemetry{
+ border-left:0;border-right:3px solid var(--gold);color:var(--gold);background:rgba(20,18,27,.82);
+}
+.dot{width:7px;height:7px;flex:none;border-radius:1px;background:var(--gold);animation:blink 1.4s steps(2,end) infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ───── Testigo: etiqueta pequeña ───── */
+#viewerCard{
+ position:absolute;z-index:3;left:5%;bottom:clamp(150px,24vh,250px);
+ max-width:min(78vw,26em);
+ padding:5px 10px;border-radius:2px;
+ background:var(--paper);color:var(--charcoal);
+ border-left:4px solid var(--gold);
+ font:600 clamp(10px,1.7vmin,14px)/1.3 'IBM Plex Mono',monospace;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ pointer-events:none;
+ opacity:0;transform:translateX(-14px);
+ transition:opacity .22s ease,transform .32s var(--ease);
+}
+#viewerCard.show{opacity:1;transform:translateX(0)}
+#viewerCard .stamp{
+ display:inline-block;padding:0 6px;margin-right:6px;
+ background:var(--charcoal);color:var(--gold);
+ font:700 .84em/1.5 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;
+}
+#viewerCard b{font-weight:700}
+
+/* ───── Caption: subtítulo corto, un fragmento a la vez ───── */
+#caption{
+ position:absolute;z-index:3;left:5%;right:5%;bottom:clamp(40px,10vh,120px);
+ margin-inline:auto;width:fit-content;max-width:min(88vw,30em);
+ padding:11px 16px 12px;border-radius:2px;
+ background:rgba(20,18,27,.9);
+ border-left:4px solid var(--gold);
+ color:var(--ink);
+ font:500 clamp(15px,2.7vmin,23px)/1.38 'IBM Plex Mono',monospace;
+ text-align:left;pointer-events:none;text-wrap:balance;
+ opacity:0;transform:translateY(8px);
+ transition:opacity .22s ease,transform .3s var(--ease);
+}
+#caption.show{opacity:1;transform:translateY(0)}
+#caption.pop{animation:capPop .34s var(--ease)}
+@keyframes capPop{from{opacity:.0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+</style>
+<main>
+ <header>
+  <div class="form-code"><span>Formulario 27-B</span></div>
+  <div class="meta">
+   <div class="tag"><span class="dot"></span>EN ÓRBITA · SIN SALIDA</div>
+   <div class="tag" id="telemetry">FIANZA 100 · 00:00</div>
+  </div>
+  <h1>Taller Órbita</h1>
+  <p></p>
+  <div class="cmds"></div>
+ </header>
+ <aside id="viewerCard" aria-live="polite"></aside>
+ <aside id="caption" aria-live="polite"></aside>
+</main>
+<script type="module" src="/core/loop.js"></script>
+</html>

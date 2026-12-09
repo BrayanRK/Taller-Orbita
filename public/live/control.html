@@ -1,0 +1,370 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/orbita-192.png"><title>Control · Taller Órbita</title>
+<style>
+:root{color-scheme:light;--bg:#d8d8d6;--paper:#ecebea;--ink:#161616;--muted:#5a5a58;--line:#161616;--accent:#161616;--accent-ink:#f2f0ec;--soft:#cfcfcd;--ok:#1f5a45;--warn:#7a3a2a;--field:#f7f6f4;--field2:#e7e6e3;--chip:#d2d2d0;--rulebg:#e6e5e2;--hover:#333;--ghost:#dedddb;--shadow:rgba(0,0,0,.12);--shadow2:rgba(0,0,0,.1);--grid:rgba(0,0,0,.035);--scan:rgba(0,0,0,.05);--glow:rgba(255,255,255,.35)}
+html[data-theme="dark"]{color-scheme:dark;--bg:#121316;--paper:#1b1d22;--ink:#ece9e2;--muted:#a8a8a3;--line:#d6d2c8;--accent:#ece9e2;--accent-ink:#151618;--soft:#3a3d44;--ok:#7fd3b2;--warn:#f0a08d;--field:#14161a;--field2:#20242a;--chip:#23262c;--rulebg:#1f2228;--hover:#d6d2c8;--ghost:#2a2e35;--shadow:rgba(0,0,0,.35);--shadow2:rgba(0,0,0,.28);--grid:rgba(255,255,255,.03);--scan:rgba(255,255,255,.025);--glow:rgba(255,255,255,.03)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.45 "Courier New",ui-monospace,monospace;padding:18px;overflow-x:hidden;
+background-image:radial-gradient(var(--grid) 1px,transparent 1px),linear-gradient(180deg,var(--glow),transparent 28%);background-size:4px 4px,auto;transition:background-color .25s ease,color .25s ease}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.04;background:repeating-linear-gradient(0deg,var(--ink) 0,var(--ink) 1px,transparent 1px,transparent 4px)}
+.wrap{max-width:980px;margin:0 auto;position:relative}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px;padding:18px 20px;background:var(--paper);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);box-shadow:0 10px 30px var(--shadow);position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--ink)}
+.brand h1{font:800 clamp(34px,7vw,58px)/.92 Impact,"Arial Black","Helvetica Neue",sans-serif;letter-spacing:.03em;text-transform:uppercase}
+.brand p{margin-top:8px;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.meta{text-align:right;font-size:12px;color:var(--muted);display:grid;gap:4px}
+.meta a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--ink);justify-self:end;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.meta a:hover{background:var(--ink);color:var(--paper)}
+#status,#worldStatus{min-height:1.2em}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.pill{padding:6px 10px;border:1px solid var(--line);background:var(--chip);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+form{display:grid;gap:14px}
+fieldset{background:var(--paper);border:1px solid color-mix(in srgb,var(--line) 45%,transparent);padding:18px;box-shadow:0 8px 24px var(--shadow2);min-width:0;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+fieldset:hover{transform:translateY(-1px);box-shadow:0 12px 28px var(--shadow2)}
+legend{padding:6px 12px;background:var(--ink);color:var(--paper);font:700 11px/1 "Courier New",monospace;letter-spacing:.16em;text-transform:uppercase;border:1px solid var(--ink)}
+label{display:grid;gap:6px;margin:12px 0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);opacity:.9}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);padding:10px 10px;border-radius:0;min-width:0;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
+input[type=color]{padding:3px;height:42px;cursor:pointer;background:var(--field2)}
+input[type=range]{padding:0;height:34px;accent-color:var(--ink);background:transparent;border:none}
+input[type=file]{padding:8px}
+button{width:auto;cursor:pointer;background:var(--accent);color:var(--accent-ink);border:2px solid var(--ink);padding:10px 14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;box-shadow:3px 3px 0 rgba(0,0,0,.18);transition:transform .06s,box-shadow .06s,background .12s}
+button:hover{background:var(--hover);color:var(--accent-ink)}
+button.ghost:hover{color:var(--ink)}
+select option{background:var(--paper);color:var(--ink)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.18)}
+button.ghost{background:transparent;color:var(--ink)}
+button.ghost:hover{background:var(--ghost)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.row>*{flex:0 0 auto}
+.row input,.row select{flex:1 1 180px;width:auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.wide{grid-column:1/-1}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0 14px}
+.rule{display:grid;grid-template-columns:minmax(120px,1.2fr) 90px minmax(120px,1fr) auto;gap:8px;align-items:end;margin:10px 0;padding:10px;border:1px dashed color-mix(in srgb,var(--ink) 45%,transparent);background:var(--rulebg)}
+.rule input,.rule select,.rule button{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{padding:7px 10px;font-size:11px;box-shadow:none}
+small{display:block;color:var(--muted);font-size:11px;line-height:1.5;margin-top:6px;text-transform:none;letter-spacing:0}
+output{display:block;margin-top:10px;min-height:1.2em;font-size:12px;color:var(--ok);padding-left:2px}
+#msg{padding:10px 12px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);background:var(--chip);color:var(--ink)}
+#msg:empty{display:none}
+#designStatus,#simStatus,#sceneStatus{color:var(--muted)}
+#designStatus:not(:empty),#simStatus:not(:empty),#sceneStatus:not(:empty){color:var(--ok)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.actions button[type=submit]{padding:12px 20px;font-size:13px}
+.note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.top{padding:12px}.meta{text-align:left}.meta a{justify-self:start}.rule{grid-template-columns:1fr 1fr}.rule button{grid-column:1/-1}}
+@media(max-width:460px){body{padding:10px}fieldset{padding:14px}.rule{grid-template-columns:1fr}.row{flex-direction:column;align-items:stretch}.row>*{width:100%}}
+.wrap{animation:panelIn .35s ease-out}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.01)}100%{transform:scale(1)}}
+.flash{animation:pulse .25s ease}
+.bar .spacer{margin-left:auto}
+#topbar{align-items:center}
+#soundToggle,#themeToggle{white-space:nowrap}
+
+.bar button{padding:8px 10px;font-size:11px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <h1>Taller Órbita</h1>
+      <p>Panel de control / transmisión en vivo</p>
+    </div>
+    <div class="meta">
+      <p id="status">Conectando...</p>
+      <p id="worldStatus"></p>
+      <a href="/obs" target="_blank">Abrir escena para OBS</a>
+    </div>
+  </div>
+  <div class="bar" id="topbar">
+    <span class="pill">LOCAL</span>
+    <span class="pill">OBS 1080×1920</span>
+    <span class="pill">SIN BUNDLER</span>
+    <span class="spacer"></span>
+    <button type="button" id="soundToggle" class="ghost">Sonido: ON</button>
+    <button type="button" id="themeToggle" class="ghost">Modo oscuro</button>
+  </div>
+
+  <form>
+    <fieldset id="sim"><legend>Simulador en vivo</legend>
+      <div class="grid">
+        <label>Nombre del espectador<input id="simName" value="Valeria" maxlength="48"></label>
+        <label>Foto de prueba<select id="simAvatarMode"><option value="face">Retrato de muestra</option><option value="logo">Logo Órbita</option><option value="file">Subir foto...</option><option value="none">Sin foto</option></select></label>
+      </div>
+      <input id="simFile" type="file" accept="image/*" hidden>
+      <div class="row">
+        <input id="simComment" placeholder="Escribe un comentario (ej. quiéreme, cocina, gravedad, puerta)" style="flex:1;min-width:220px">
+        <button type="button" id="btnComment">Simular comentario</button>
+      </div>
+      <div class="chips" aria-label="Comandos rápidos">
+        <button type="button" class="ghost" data-cmd="quiéreme">quiéreme (activar)</button>
+        <button type="button" class="ghost" data-cmd="gravedad">gravedad</button>
+        <button type="button" class="ghost" data-cmd="puerta">puerta</button>
+        <button type="button" class="ghost" data-cmd="radio">radio</button>
+        <button type="button" class="ghost" data-cmd="luz">luz</button>
+        <button type="button" class="ghost" data-cmd="pista">pista con mi nombre</button>
+        <button type="button" class="ghost" data-cmd="tostada">tostada</button>
+        <button type="button" class="ghost" data-cmd="escotilla">escotilla</button>
+        <button type="button" class="ghost" data-cmd="jaja qué buena">jaja (risa)</button>
+        <button type="button" class="ghost" data-cmd="cocina">ir a cocina</button>
+      </div>
+      <div class="grid">
+        <label>Regalo<input id="simGiftName" value="Rosa espacial" maxlength="64"></label>
+        <label>Monedas<input id="simCoins" type="number" min="1" max="1000000" value="1"></label>
+      </div>
+      <div class="row">
+        <button type="button" id="btnFollow">Simular follow</button>
+        <button type="button" id="btnGift">Simular regalo</button>
+        <button type="button" id="btnBigGift">Regalo grande (baile)</button>
+        <button type="button" class="ghost" id="btnJoin">Simular entrada</button>
+      </div>
+      <div class="row">
+        <select id="simRoutine">
+          <option value="puerta">Taller: puerta</option><option value="radio">Taller: radio</option><option value="flotar">Taller: flotar</option>
+          <option value="escondite">Taller: escondite</option><option value="borrar">Taller: borrar</option><option value="camara">Taller: camara</option>
+          <option value="siesta">Taller: siesta</option><option value="salto">Taller: salto</option><option value="pincel">Taller: pincel</option><option value="mirar">Taller: mirar</option>
+          <option value="tostada">Cocina: tostada</option><option value="escotilla">Esclusa: escotilla</option><option value="alarma">Esclusa: alarma</option>
+          <option value="cable">Paseo: cable</option><option value="curador">Galería: curador</option><option value="sello">Oficina: sello</option><option value="playa">Libertad: playa</option>
+        </select>
+        <button type="button" class="ghost" id="btnIdle">Probar rutina con voz</button>
+      </div>
+      <output id="simStatus" aria-live="polite"></output>
+    </fieldset>
+
+    <fieldset id="scenesBox"><legend>Escenarios y fianza orbital</legend>
+      <div class="row">
+        <label style="flex:1;min-width:200px">Escenario activo
+          <select id="scene">
+            <option value="taller">1. Taller orbital (base)</option>
+            <option value="cocina">2. Cocina orbital</option>
+            <option value="esclusa">3. Esclusa de salida</option>
+            <option value="paseo">4. Paseo espacial</option>
+            <option value="galeria">5. Galería de retratos</option>
+            <option value="oficina">6. Oficina del contrato</option>
+            <option value="libertad">7. Final «Libertad»</option>
+          </select>
+        </label>
+        <button type="button" id="btnSceneNow">Cambiar ahora</button>
+      </div>
+      <div class="grid">
+        <label>Auto-rotación cada N minutos (0 = apagada)<input id="sceneAutoMinutes" type="number" min="0" max="120" required></label>
+        <label>Orden de rotación<select id="sceneOrder"><option value="seq">Secuencial</option><option value="random">Aleatoria</option></select></label>
+      </div>
+      <div class="row">
+        <button type="button" class="ghost" id="btnResetFianza">Reiniciar fianza (100 CR)</button>
+        <button type="button" class="ghost" id="btnPayFianza">Pagar fianza (0 CR → Libertad)</button>
+      </div>
+      <output id="sceneStatus" aria-live="polite"></output>
+    </fieldset>
+
+    <fieldset id="design"><legend>Diseño en vivo</legend>
+      <div class="grid">
+        <label class="wide">Título<input id="title" maxlength="64"></label>
+        <label class="wide">Subtítulo<input id="subtitle" maxlength="96"></label>
+        <label>Tipografía<select id="typography"><option value="editorial">Editorial</option><option value="modern">Moderna</option></select></label>
+        <label>Alineación<select id="align"><option value="left">Izquierda</option><option value="center">Centrada</option></select></label>
+      </div>
+      <div class="swatches">
+        <label>Fondo<input id="background" type="color"></label>
+        <label>Texto<input id="ink" type="color"></label>
+        <label>Acento<input id="accent" type="color"></label>
+        <label>Chaqueta<input id="jacket" type="color"></label>
+        <label>Boina<input id="beret" type="color"></label>
+        <label>Mesa<input id="wood" type="color"></label>
+      </div>
+      <div class="grid">
+        <label>Ambiente<select id="sky"><option value="aurora">Aurora y estrellas</option><option value="estrellas">Cielo estrellado</option><option value="gradiente">Degradado quieto</option></select></label>
+        <label>Movimiento del cielo<input type="range" min="0" max="100" id="motion"></label>
+      </div>
+      <label>Volumen de «Tinta en órbita» · 0 para silenciar<input type="range" min="0" max="100" id="ambientVolume"></label>
+      <label>Velocidad de voz de Jorge (<span id="voiceSpeedVal">1.20x</span>)<input type="range" min="70" max="200" step="5" id="voiceSpeed"></label>
+      <output id="designStatus" aria-live="polite"></output>
+    </fieldset>
+
+    <fieldset><legend>Retrato y baile</legend>
+      <label>Segundos por retrato<input id="drawingSeconds" type="number" min="1" max="60" required></label>
+      <label>Regalo grande desde esta cantidad de monedas<input id="largeGiftCoins" type="number" min="1" max="1000000" required></label>
+      <label>Duración del baile en segundos<input id="danceSeconds" type="number" min="1" max="30" required></label>
+      <label>Música original del baile<select id="music"><option>campanas</option><option>sintetizador</option><option>silencio</option></select></label>
+    </fieldset>
+
+    <fieldset><legend>Cuando el taller está tranquilo</legend>
+      <label>Rutinas de Jorge<select id="idleMode"><option value="voz">Movimiento y voz</option><option value="silencio">Solo movimiento</option><option value="off">Desactivadas</option></select></label>
+      <label>Segundos de espera<input id="idleSeconds" type="number" min="10" max="600" required></label>
+    </fieldset>
+
+    <fieldset><legend>Voz de Jorge</legend>
+      <label>Saludar al entrar<select id="welcomeMode"><option value="on">Activado</option><option value="off">Desactivado</option></select></label>
+      <label>Responder a los comentarios<select id="greetingMode"><option value="all">A todos los que comenten</option><option value="keyword">Solo a fans/regalos (club de fans)</option></select></label>
+      <small>Modo “fans/regalos”: responde a quien dio follow, regalo o escribió “quiéreme”. Para club de fans real por regalo, mapea ese regalo en tu adaptador TikTok.</small>
+      <label>Saludo <input id="greeting" maxlength="200"></label>
+      <label>Agradecimiento <input id="thanks" maxlength="200"></label>
+      <small>Usa {nombre} y {regalo} para personalizar las frases.</small>
+    </fieldset>
+
+    <fieldset><legend>Regalos</legend>
+      <p class="note">Los regalos tienen prioridad sobre los follows. El número más alto sale primero.</p>
+      <div id="rules"></div>
+      <div class="row"><button type="button" id="add" class="ghost">+ Añadir regla</button></div>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit">Guardar ajustes</button>
+      <output id="msg"></output>
+    </div>
+  </form>
+</div>
+
+<script type="module">
+const by=id=>document.getElementById(id);
+const themeKey='orbita-control-theme';
+function applyTheme(t){document.documentElement.dataset.theme=t;const b=by('themeToggle');if(b)b.textContent=t==='dark'?'Modo claro':'Modo oscuro';try{localStorage.setItem(themeKey,t);}catch{}}
+applyTheme((()=>{try{return localStorage.getItem(themeKey);}catch{return null;}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+by('themeToggle').onclick=()=>{applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');uiSfx('toggle');};
+
+const soundKey='orbita-control-sound';
+let soundOn=((()=>{try{return localStorage.getItem(soundKey);}catch{return null;}})()!=='off');
+let actx;
+function syncSound(){const b=by('soundToggle');if(b)b.textContent=soundOn?'Sonido: ON':'Sonido: OFF';}
+function ensureAudio(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C();}if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});return actx;}
+function beep(freq=520,dur=.05,type='square',gain=.025,slide=0,when=0){
+ if(!soundOn)return;const c=ensureAudio();if(!c)return;
+ const t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(80,freq+slide),t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.02);
+}
+function flash(el){if(!el)return;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}
+function uiSfx(kind){
+ if(kind==='click'){beep(520,.035,'square',.018,-120); }
+ else if(kind==='toggle'){beep(420,.04,'triangle',.02,220);beep(660,.05,'triangle',.016,0,.045);}
+ else if(kind==='ok'){beep(660,.05,'sine',.03,120);beep(990,.08,'sine',.025,0,.06);}
+ else if(kind==='error'){beep(180,.09,'sawtooth',.02,-40);beep(120,.12,'sawtooth',.018,0,.07);}
+}
+syncSound();
+by('soundToggle').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem(soundKey,soundOn?'on':'off');}catch{}syncSound();if(soundOn)uiSfx('toggle');};
+document.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,select,input[type=range]')){ensureAudio(); if(e.target.closest('button'))uiSfx('click');}}, {passive:true});
+document.addEventListener('change',e=>{if(e.target.matches('select,input[type=range]'))uiSfx('toggle');}, {passive:true});
+function rule(r={id:'',priority:1,animation:'retrato'}){
+ const row=document.createElement('div');row.className='rule';row.innerHTML='<input required aria-label="ID del regalo" placeholder="ID del regalo"><input aria-label="Prioridad" type="number" min="1" max="100" required><select aria-label="Animación"><option>retrato</option><option>baile</option></select><button type="button" class="ghost">Quitar</button>';
+ const [id,priority,animation,remove]=row.children;id.value=r.id;priority.value=r.priority;animation.value=r.animation;remove.onclick=()=>row.remove();by('rules').append(row);
+}
+const state=await(await fetch('/state')).json();
+function showState(s){
+ by('status').textContent=s.connection+' · Entradas: '+s.entries+' · Comentarios: '+s.comments+' · Follows: '+s.follows+' · Follows sin foto: '+s.missingAvatar;
+ if(s.world){
+  by('worldStatus').textContent='Escena: '+s.world.scene+' · Fianza: '+s.world.fianza+' CR · Humor: '+s.world.mood+' · Retratos hoy: '+s.world.portraits;
+ }
+}
+showState(state);
+const keys=Object.keys(state.settings).filter(k=>k!=='giftRules');
+for(const k of keys)if(by(k))by(k).value=state.settings[k];
+by('voiceSpeedVal').textContent=((state.settings.voiceSpeed||120)/100).toFixed(2)+'x';
+state.settings.giftRules.forEach(rule);
+by('add').onclick=()=>rule();
+
+const pending=new Map();let saving=false,timer;
+async function applyDesign(){
+ if(saving || !pending.size)return;
+ saving=true;const patch=Object.fromEntries(pending);pending.clear();
+ try{
+  const r=await fetch('/settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
+  if(r.status===409){for(const [k,v] of Object.entries(patch))if(!pending.has(k))pending.set(k,v);}
+  else if(!r.ok)throw Error();
+  else by('designStatus').textContent='Diseño aplicado';uiSfx('ok');flash(by('designStatus'));
+ }catch{by('designStatus').textContent='No se pudo aplicar. Usa Guardar ajustes para reintentar.';uiSfx('error');}
+ finally{saving=false;if(pending.size)schedule();}
+}
+function schedule(){clearTimeout(timer);timer=setTimeout(applyDesign,140);}
+by('design').oninput=e=>{
+ const el=e.target;if(!el.id)return;
+ if(el.id==='voiceSpeed')by('voiceSpeedVal').textContent=(el.valueAsNumber/100).toFixed(2)+'x';
+ pending.set(el.id,el.type==='range'?el.valueAsNumber:el.value);schedule();
+};
+
+by('btnSceneNow').onclick=async()=>{
+ const id=by('scene').value;
+ by('sceneStatus').textContent='Cambiando a '+id+'...';
+ try{
+  const r=await fetch('/scene',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,reason:'panel'})});
+  if(!r.ok)throw Error();
+  by('sceneStatus').textContent='Escena activa: '+id;uiSfx('ok');flash(by('sceneStatus'));
+ }catch{by('sceneStatus').textContent='No se pudo cambiar la escena.';uiSfx('error');}
+};
+by('btnResetFianza').onclick=async()=>{
+ const r=await fetch('/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'resetFianza'})});
+ if(r.ok){by('sceneStatus').textContent='Fianza reiniciada a 100 CR.';showState(await(await fetch('/state')).json());uiSfx('ok');flash(by('sceneStatus'));}
+};
+by('btnPayFianza').onclick=async()=>{
+ const r=await fetch('/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'setFianza',fianza:0})});
+ if(r.ok){by('sceneStatus').textContent='Fianza en 0 CR · Escena Libertad activada.';showState(await(await fetch('/state')).json());uiSfx('ok');flash(by('sceneStatus'));}
+};
+
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();const data={};
+ for(const k of keys)data[k]=['number','range'].includes(by(k).type)?by(k).valueAsNumber:by(k).value;
+ data.giftRules=[...by('rules').children].map(row=>{const [id,p,a]=row.children;return {id:id.value.trim(),priority:p.valueAsNumber,animation:a.value};});
+ try{const r=await fetch('/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});by('msg').textContent=r.ok?'Guardado':'Revisa las reglas y sus IDs.';uiSfx(r.ok?'ok':'error');flash(by('msg'));}catch{by('msg').textContent='Servidor desconectado';uiSfx('error');}
+};
+
+function samplePortraitData(){
+ const c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,240,240);g.addColorStop(0,'#468e88');g.addColorStop(1,'#3a2f56');
+ x.fillStyle=g;x.fillRect(0,0,240,240);
+ x.fillStyle='#f6d38b';x.beginPath();x.arc(120,235,76,Math.PI,0);x.fill();
+ x.fillStyle='#e5a479';x.beginPath();x.arc(120,118,54,0,Math.PI*2);x.fill();
+ x.fillStyle='#352534';x.beginPath();x.arc(120,76,56,Math.PI,0);x.fill();
+ x.beginPath();x.arc(100,114,6,0,Math.PI*2);x.arc(140,114,6,0,Math.PI*2);x.fill();
+ x.strokeStyle='#6d3a46';x.lineWidth=4;x.beginPath();x.arc(120,132,16,.2,Math.PI-.2);x.stroke();
+ return c.toDataURL('image/png');
+}
+const sampleFace=samplePortraitData();
+let uploadedAvatar='';
+by('simAvatarMode').onchange=()=>{if(by('simAvatarMode').value==='file')by('simFile').click();};
+by('simFile').onchange=async()=>{
+ const f=by('simFile').files?.[0];if(!f)return;
+ const img=new Image();img.src=URL.createObjectURL(f);await img.decode();
+ const c=document.createElement('canvas');c.width=c.height=240;
+ const s=Math.min(img.width,img.height);
+ c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,240,240);
+ uploadedAvatar=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(img.src);
+ by('simStatus').textContent='Foto cargada para pruebas.';uiSfx('ok');flash(by('simStatus'));
+};
+function simAvatar(){
+ const m=by('simAvatarMode').value;
+ if(m==='none')return '';
+ if(m==='logo')return '/orbita-512.png';
+ if(m==='file' && uploadedAvatar)return uploadedAvatar;
+ return sampleFace;
+}
+async function simulate(payload,label){
+ by('simStatus').textContent='Enviando '+label+'...';
+ try{
+  const r=await fetch('/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const res=await r.json();
+  by('simStatus').textContent=res.queued===false?'Ignorado por el modo actual (solo fans/regalos).':('Listo: '+label+' enviado a la escena (/obs).');uiSfx(res.queued===false?'toggle':'ok');flash(by('simStatus'));
+ }catch{by('simStatus').textContent='Error al simular (¿escena /obs abierta o servidor caído?).';uiSfx('error');}
+}
+by('btnComment').onclick=()=>{
+ const text=by('simComment').value.trim()||'¿Por qué estás atrapado ahí?';
+ void simulate({type:'comment',name:by('simName').value,text},'comentario "'+text+'"');
+};
+for(const btn of document.querySelectorAll('[data-cmd]')){
+ btn.onclick=()=>{
+  const text=btn.dataset.cmd;by('simComment').value=text;
+  void simulate({type:'comment',name:by('simName').value,text},'comando "'+text+'"');
+ };
+}
+by('btnFollow').onclick=()=>simulate({type:'follow',name:by('simName').value,avatar:simAvatar()},'follow con retrato');
+by('btnGift').onclick=()=>simulate({type:'gift',name:by('simName').value,giftName:by('simGiftName').value,coins:by('simCoins').valueAsNumber||1,avatar:simAvatar()},'regalo');
+by('btnBigGift').onclick=()=>{
+ const min=Math.max(1,Number(by('largeGiftCoins').value)||100);
+ void simulate({type:'gift',name:by('simName').value,giftName:by('simGiftName').value||'Regalo épico',coins:min,avatar:simAvatar()},'regalo grande con baile ('+min+' monedas)');
+};
+by('btnJoin').onclick=()=>simulate({type:'join',name:by('simName').value},'entrada al taller');
+by('btnIdle').onclick=()=>simulate({type:'idle',routine:by('simRoutine').value},'rutina '+by('simRoutine').value);
+setInterval(async()=>{try{showState(await(await fetch('/state')).json());}catch{by('status').textContent='Servidor desconectado';}},5000);
+</script></html>
