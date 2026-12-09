@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.runtime/
+live/greeted.ids
+live/chat.ids*
+live/state.json
+live/state.tmp
+live/settings.tmp
