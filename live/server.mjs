@@ -1,6 +1,7 @@
 import dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
 import {reply,workshopRoutine,safe} from './fox.mjs';
+import {AfkDirector} from './afk.mjs';
 import {synthesizeEdgeOgg} from './edge-tts.mjs';
 import {openFollowHistory} from './follow-history.mjs';
 import {openChatHistory} from './chat-history.mjs';
@@ -60,6 +61,7 @@ async function saveWorld(){
 
 let firstFollow=await openFollowHistory(new URL('live/greeted.ids',root),activeTikTokUsername);
 const session=new LiveSession();
+const afk=new AfkDirector({safe});
 const clients=new Set();
 const viewers=new Set();
 let activity=0;
@@ -144,13 +146,20 @@ function filterEvent(ev){
 function applyWorldEvent(ev){
  const now=Date.now();
  lastActivityAt=now;
+ if(ev.comment){
+  afk.recordComment(ev.name,ev.comment);
+  const decision=afk.matchChatDecision(ev.comment);
+  if(decision){
+   ev.afkDecision=decision;
+   if(!ev.cmd)ev.cmd=decision.action;
+  }
+  if(/\b(jaja+|jeje+|xd+|lol)\b/i.test(ev.comment))broadcastReaction('laugh');
+ }
  if(ev.type==='join'){
   broadcastReaction('join');
  }else if(ev.cmd==='pintame'){
   world.portraits++;broadcastWorld();void saveWorld();
- }else if(ev.comment){
-  if(/\b(jaja+|jeje+|xd+|lol)\b/i.test(ev.comment))broadcastReaction('laugh');
- }else if(ev.type==='follow' || ev.type==='gift'){
+ }else if(!ev.comment && (ev.type==='follow' || ev.type==='gift')){
   const prevFianza=world.fianza;
   const delta=ev.type==='gift'
    ?Math.max(3,Math.min(35,Math.ceil((Number(ev.coins)||1)/2)))
@@ -205,6 +214,7 @@ async function dispatch(){
     phrase=await reply(job,memory,world);
    }
    phrase=safe(phrase,'¿Qué pintamos hoy?')||'¿Qué pintamos hoy?';
+   afk.recordPhrase(phrase);
    if(session.memory!==memory)continue;
    if(phrase && (process.env.ORBITA_VOICE || !process.env.LOQUENDO_LIVE_URL)){
     try{job.audio=await synthesizeEdgeOgg(phrase);}
@@ -245,6 +255,7 @@ async function restartProvider(username){
  settings.tiktokUsername=handle;
  firstFollow=nextFirstFollow;
  session.startRoom(null);
+ afk.clearSession();
  firstComment=undefined;
  generation=randomUUID();
  if(!process.env.ORBITA_PROVIDER_MODULE){
@@ -269,9 +280,12 @@ async function restartProvider(username){
    else if(event.type==='sessionStart'){
     const nextFirstComment=await openChatHistory(new URL('live/chat.ids',root),event.roomId);
     if(run!==providerRun || abort.signal.aborted)break;
-    firstComment=nextFirstComment;generation=randomUUID();session.startRoom(event.roomId);connection='Sesión abierta por el adaptador';
+    const prevRoom=session.roomId;
+    firstComment=nextFirstComment;generation=randomUUID();session.startRoom(event.roomId);
+    if(!prevRoom || prevRoom!==event.roomId)afk.clearSession();
+    connection='Sesión abierta por el adaptador';
    }
-   else if(event.type==='sessionEnd'){session.reset();connection='Sesión finalizada';}
+   else if(event.type==='sessionEnd'){session.reset();afk.clearSession();connection='Sesión finalizada';}
    else if(connection==='Sesión abierta por el adaptador'){
     if(event.type==='comment'){
      if(typeof firstComment!=='function')continue;
@@ -355,6 +369,25 @@ const server=http.createServer(async(req,res)=>{
     }catch{}
    }
   }
+  if(req.method==='POST' && pathname==='/idle/next'){
+   if(req.headers.origin!=='http://'+req.headers.host || req.headers['content-type']!=='application/json'){res.writeHead(403).end();return;}
+   let body='';for await(const part of req){body+=part;if(body.length>16384){res.writeHead(413).end();return;}}
+   let ev={};try{if(body)ev=JSON.parse(body);}catch{res.writeHead(400).end();return;}
+   const item=await afk.next({activity:ev.activity||'en el taller',world});
+   let audio=null;
+   if(item.texto && settings.idleMode==='voz'){
+    if(process.env.ORBITA_VOICE || !process.env.LOQUENDO_LIVE_URL){
+     try{audio=await synthesizeEdgeOgg(item.texto);}catch{}
+    }else if(process.env.LOQUENDO_LIVE_URL){
+     try{
+      const r=await fetch(process.env.LOQUENDO_LIVE_URL,{method:'POST',headers:{'Content-Type':'application/json','x-api-key':process.env.LOQUENDO_LIVE_API_KEY},body:JSON.stringify({text:item.texto,format:'ogg'}),signal:AbortSignal.timeout(8000)});
+      if(r.ok){const voice=await r.json();audio=voice.audioBase64||null;}
+     }catch{}
+    }
+   }
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({ok:true,...item,audio}));
+   return;
+  }
   if(req.method==='POST' && pathname==='/scene'){
    if(req.headers.origin!=='http://'+req.headers.host || req.headers['content-type']!=='application/json'){res.writeHead(403).end();return;}
    let body='';for await(const part of req){body+=part;if(body.length>16384){res.writeHead(413).end();return;}}
@@ -385,8 +418,8 @@ const server=http.createServer(async(req,res)=>{
    let ev;try{ev=JSON.parse(body);}catch{res.writeHead(400).end();return;}
    if(!ev || typeof ev!=='object'){res.writeHead(400).end();return;}
    if(ev.type==='idle'){
-    const routine=workshopRoutine(String(ev.routine||'').slice(0,24));
-    if(!/^[a-z]+$/.test(routine)){res.writeHead(400).end();return;}
+    const routine=workshopRoutine(String(ev.routine||'').slice(0,32));
+    if(!/^[a-z_]+$/.test(routine)){res.writeHead(400).end();return;}
     for(const v of viewers)v.write('event: idle\ndata: '+JSON.stringify({routine})+'\n\n');
     res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true,routine}));return;
    }

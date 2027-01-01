@@ -37,14 +37,14 @@ export function hasAiProvider(){
  return getKeys().length>0 || Boolean(process.env.OPENAI_FALLBACK_URL && process.env.OPENAI_FALLBACK_KEY);
 }
 
-async function callOpenAiCompatible(url,apiKey,model,messages){
- const body={model,temperature:0.85,max_completion_tokens:260,messages};
+async function callOpenAiCompatible(url,apiKey,model,messages,opts={}){
+ const body={model,temperature:opts.temperature??0.85,max_completion_tokens:opts.maxTokens||260,messages};
  if(model.startsWith('qwen/'))body.reasoning_effort='none';
  else if(model.startsWith('openai/'))body.reasoning_effort='low';
  const res=await fetch(url,{
   method:'POST',
   headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
-  signal:AbortSignal.timeout(8000),
+  signal:AbortSignal.timeout(opts.timeoutMs||8000),
   body:JSON.stringify(body)
  });
  if(!res.ok)throw Error('AI HTTP '+res.status);
@@ -53,7 +53,7 @@ async function callOpenAiCompatible(url,apiKey,model,messages){
  return text;
 }
 
-export async function askPool(messages){
+export async function askPool(messages,opts={}){
  if(!checkRateLimit())throw Error('Tope de llamadas por minuto alcanzado');
  const keys=getKeys();
  const models=getModels();
@@ -65,7 +65,7 @@ export async function askPool(messages){
    const k=keys[(keyIdx+attempt)%keys.length];
    const m=models[(modelIdx+attempt)%models.length];
    try{
-    const text=await callOpenAiCompatible('https://api.groq.com/openai/v1/chat/completions',k,m,messages);
+    const text=await callOpenAiCompatible('https://api.groq.com/openai/v1/chat/completions',k,m,messages,opts);
     keyIdx=(keyIdx+attempt+1)%keys.length;
     modelIdx=(modelIdx+attempt)%models.length;
     return text;
@@ -77,7 +77,7 @@ export async function askPool(messages){
 
  if(process.env.OPENAI_FALLBACK_URL && process.env.OPENAI_FALLBACK_KEY){
   const fallbackModel=process.env.OPENAI_FALLBACK_MODEL||'gpt-4o-mini';
-  return await callOpenAiCompatible(process.env.OPENAI_FALLBACK_URL,process.env.OPENAI_FALLBACK_KEY,fallbackModel,messages);
+  return await callOpenAiCompatible(process.env.OPENAI_FALLBACK_URL,process.env.OPENAI_FALLBACK_KEY,fallbackModel,messages,opts);
  }
 
  throw lastErr||Error('Sin proveedor de IA configurado');

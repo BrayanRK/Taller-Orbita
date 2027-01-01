@@ -416,7 +416,7 @@ rig.sfx=sfx;
 
 const dubstep=new Audio('/fox-dubstep.ogg');
 const sketch=paper.cloneNode();
-let sketching=false;
+let sketching=false,showingAwful=false;
 const idle=idleDirector(rig.troupe,voice,{
  head:rig.head,
  sfx,
@@ -425,6 +425,11 @@ const idle=idleDirector(rig.troupe,voice,{
  onDance(){
   dubstep.currentTime=0;dubstep.volume=.36;
   dubstep.play().catch(()=>showAudioUnlock());
+ },
+ onAwful(drawFn){
+  showingAwful=true;
+  drawFn(ctx);
+  texture.needsUpdate=true;
  },
  onSketch(p){
   if(!sketching){
@@ -439,7 +444,7 @@ const idle=idleDirector(rig.troupe,voice,{
  },
  onIdleEnd(){
   dubstep.pause();
-  if(sketching){sketching=false;idlePaper();}
+  if(sketching || showingAwful){sketching=false;showingAwful=false;idlePaper();}
   sceneManager.instance?.onIdleEnd?.();
  },
  onAudioBlocked:()=>showAudioUnlock()

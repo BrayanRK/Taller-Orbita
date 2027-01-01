@@ -130,6 +130,27 @@ function foxPortrait(c){
  c.globalAlpha=1;
 }
 
+export function awfulDoodle(c){
+ c.save();
+ c.fillStyle='#fff2d9';c.fillRect(0,0,384,440);
+ c.strokeStyle='#35212a';c.lineWidth=6;c.lineCap='round';c.lineJoin='round';
+ // Lopsided potato head, uneven eyes, zig-zag mouth, scribbled hair
+ c.beginPath();c.ellipse(196,210,88,108,.18,0,tau);c.stroke();
+ c.fillStyle='#ffb27a';c.fill();c.stroke();
+ c.fillStyle='#fff';
+ c.beginPath();c.arc(152,182,24,0,tau);c.fill();c.stroke();
+ c.beginPath();c.arc(236,164,14,0,tau);c.fill();c.stroke();
+ c.fillStyle='#1f1018';
+ c.beginPath();c.arc(146,188,6,0,tau);c.arc(241,160,5,0,tau);c.fill();
+ c.strokeStyle='#b83226';c.lineWidth=7;
+ c.beginPath();c.moveTo(138,266);c.lineTo(168,248);c.lineTo(192,275);c.lineTo(222,250);c.lineTo(256,272);c.stroke();
+ c.strokeStyle='#ef5a18';c.lineWidth=8;
+ c.beginPath();c.moveTo(96,170);c.lineTo(126,95);c.lineTo(174,116);c.lineTo(212,76);c.lineTo(258,128);c.lineTo(298,96);c.stroke();
+ c.fillStyle='#785662';c.font='italic 22px Georgia';c.textAlign='center';
+ c.fillText('¿¿qué hice??',192,388);
+ c.restore();
+}
+
 export function paintStudy(c,sky,index){
  c.save();
  c.fillStyle='#ffdfa3';c.fillRect(0,0,384,440);

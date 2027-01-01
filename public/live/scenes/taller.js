@@ -1,5 +1,5 @@
 import {block,canvasMap,group,solid} from '../core/facets.js';
-import {starryNight,paintStudy} from './oleo.js';
+import {starryNight,paintStudy,awfulDoodle} from './oleo.js';
 
 const night=0x172546,wood=0x9e4825,oak=0xcd7434,gold=0xffae32,cream=0xffdeb0;
 const scale=1.204,board=[1.345,.65,.01],anchor=[-1.065,.092,.56];
@@ -245,7 +245,13 @@ export default {
    cylinder(brush,gold,0,len,0,.034,.029,.13);
    cylinder(brush,paint,0,len+.12,0,.01,.048,.13,7);
   }
-  for(const [i,c] of [0x1949d1,0xfeab09,0xe33423].entries())floats(pot(.943+i*.34,-1.235,1.221,cream,c,.27+.083*(i%2),.142));
+  const paintPots=[];
+  for(const [i,c] of [0x1949d1,0xfeab09,0xe33423].entries()){
+   const p=pot(.943+i*.34,-1.235,1.221,cream,c,.27+.083*(i%2),.142);
+   paintPots.push(p);floats(p);
+  }
+  const puddle=disk(root,basic(0x1949d1),.96,-1.224,1.38,.26,18);
+  puddle.rotation.x=-Math.PI/2;puddle.visible=false;puddle.scale.setScalar(.01);
   const palette=floats(cylinder(root,oak,1.98,-1.194,1.218,.31,.31,.055,14));
   palette.scale.z=.72;
   for(let i=0;i<4;i++)cylinder(palette,[cream,0xfc3926,0x1458df,gold][i],.19*Math.sin(1.7*i),.044,.184*Math.cos(1.7*i),.048,.061,.034,7);
@@ -296,6 +302,17 @@ export default {
   const star=group(root);star.visible=false;
   for(let i=0;i<4;i++)block(star,basic(0xfff4ac),0,0,0,.043,i%2?.24:.49,.03).rotation.z=i*tau/8;
   glow(star,0,0,0,.99,0xffba21,.95);
+  const butterfly=group(root,0,1.4,.9);butterfly.visible=false;
+  const wingL=block(butterfly,basic(0x7be8ff),-.08,0,0,.15,.19,.01,.003);
+  const wingR=block(butterfly,basic(0x7be8ff),.08,0,0,.15,.19,.01,.003);
+  block(butterfly,basic(0xffe484),0,0,0,.03,.16,.03);
+  glow(butterfly,0,0,0,.65,0x8ce8ff,.88);
+  const envelope=group(root,.48,-1.21,1.32);envelope.visible=false;
+  block(envelope,cream,0,0,0,.38,.035,.26,.008);
+  disk(envelope,basic(0xd7332b),0,.025,.03,.05,12).rotation.x=-Math.PI/2;
+  const letterSheet=block(envelope,0xfff8e6,0,.05,0,.30,.02,.20,.004);letterSheet.visible=false;
+  const letterGlow=glow(envelope,0,.12,0,.6,0xffcf64,.85);letterGlow.visible=false;
+  let blackoutActive=false,lampBeforeBlackout=true,awfulDrawn=false,cometFired=false;
   const routines={
    cafe(p,arc,r){
     const sip=r.smoothstep(.04,.34,p)*(1-r.smoothstep(.63,.96,p));
@@ -370,6 +387,85 @@ export default {
     r.troupe.position.set(.15*arc*Math.sin(tau*p),.963*arc,.16*arc);
     r.troupe.rotation.z=.121*arc*Math.sin(tau*p);
     r.head.rotation.x=-.227*arc;
+   },
+   riego_pintura(p,arc,r){
+    const spill=r.smoothstep(.1,.26,p)*(1-r.smoothstep(.82,.98,p));
+    paintPots[0].rotation.z=-1.35*spill;
+    paintPots[0].position.y=-1.235+.08*spill;
+    puddle.visible=spill>.02;
+    puddle.scale.setScalar(Math.max(.01,spill));
+    r.troupe.position.x=.35*spill;
+    r.head.rotation.set(.32*spill,.35*spill,.08*Math.sin(p*24)*spill);
+    r.tip.set(.68,1.02-.65*spill,1.35);
+    if(p>.16 && p<.22)r.sfx('stamp');
+   },
+   mariposa(p,arc,r){
+    butterfly.visible=true;
+    const bx=-.2+.95*Math.sin(p*tau*1.4),by=1.25+.55*Math.sin(p*tau*2.5),bz=1.05+.35*Math.cos(p*tau*1.5);
+    butterfly.position.set(bx,by,bz);
+    butterfly.rotation.y=Math.cos(p*tau*1.4)*.8;
+    const flap=Math.sin(p*48*Math.PI)*.7;
+    wingL.rotation.y=flap;wingR.rotation.y=-flap;
+    r.troupe.position.x=.22*Math.sin(p*tau);
+    r.head.rotation.set(-.18*Math.sin(p*tau*2),.45*Math.sin(p*tau*1.4),.06*arc);
+    r.tip.set(bx*.7,by-.15,bz*.85);
+   },
+   apagon(p,arc,r){
+    if(!blackoutActive){blackoutActive=true;lampBeforeBlackout=lampOn;lampOn=false;r.sfx('radio');}
+    if(p>.84 && blackoutActive){lampOn=lampBeforeBlackout;blackoutActive=false;}
+    r.head.rotation.set(-.14*arc,.48*Math.sin(p*Math.PI*3)*arc,.06*Math.sin(p*22));
+    r.tip.set(.1,.95+.25*arc,.9);
+   },
+   carta(p,arc,r){
+    envelope.visible=true;
+    const drop=r.smoothstep(0,.24,p)*(1-r.smoothstep(.88,1,p));
+    envelope.position.set(.48,-1.21+(1-drop)*.65,1.32);
+    envelope.rotation.y=.22*Math.sin(p*12);
+    r.troupe.position.x=.32*arc;
+    r.head.rotation.set(.34*arc,.38*arc,.10*Math.sin(p*Math.PI*2));
+    r.tip.set(.45,1.02-.52*arc,1.28);
+   },
+   abrir_carta(p,arc,r){
+    envelope.visible=true;
+    const open=r.smoothstep(.12,.5,p)*(1-r.smoothstep(.88,1,p));
+    letterSheet.visible=open>.1;
+    letterSheet.position.y=.05+.18*open;
+    letterGlow.visible=open>.2;
+    envelope.position.set(.38,-1.18+.42*open,1.35);
+    r.head.rotation.set(.18*open,.32*open,-.08*open);
+    r.tip.set(.38,.72+.3*open,1.32);
+   },
+   cubo_falla(p,arc,r){
+    cube.visible=true;r.brush.visible=false;
+    cube.scale.setScalar(Math.min(1,arc*4));
+    cube.rotation.set(.35,.46+.5*Math.sin(p*14),.28*Math.sin(p*22));
+    rows.forEach((row,i)=>row.rotation.y=(i===1?1:-1)*tau/3*r.smoothstep(.1+i*.18,.45+i*.15,p));
+    r.head.rotation.set(.28*arc,.34*Math.sin(p*26)*(p>.55?1:.2),.14*arc);
+    r.left.rotation.set(-1.1,.04,0);
+    r.tip.set(-.37,1,.56+.8*arc);
+   },
+   cometa(p,arc,r){
+    if(!cometFired){cometFired=true;meteorAt=performance.now()/1000;}
+    const lean=r.smoothstep(0,.25,p)*(1-r.smoothstep(.76,1,p));
+    r.artist.rotation.y=-1.45*lean;
+    r.head.rotation.set(-.36*lean,-.48*lean,.05*lean);
+    r.tip.set(-.25*lean,1.35+.4*lean,-.2);
+   },
+   pide_cafe(p,arc,r){
+    const lift=r.smoothstep(.08,.28,p)*(1-r.smoothstep(.78,.96,p));
+    mug.position.copy(rest).lerp(new T.Vector3(-.38,.42,1.62),lift);
+    mug.rotation.z=.45*lift+.18*Math.sin(p*24)*lift;
+    r.brush.visible=false;
+    r.tip.copy(mug.position).add(grip);
+    r.head.rotation.set(.12*lift,.15*lift,.08*Math.sin(p*14)*lift);
+   },
+   retrato_horrible(p,arc,r){
+    if(!awfulDrawn && r.onAwful){awfulDrawn=true;r.onAwful(awfulDoodle);}
+    const shock=r.smoothstep(.35,.55,p)*(1-r.smoothstep(.88,1,p));
+    r.troupe.position.x=-.42*shock;
+    r.head.rotation.set(-.12*shock,.26*shock+.24*Math.sin(p*22)*shock,-.1*shock);
+    r.left.rotation.z=-.48-1.15*shock;
+    r.tip.set(.25-.5*shock,1.05+.35*shock,.85);
    }
   };
   if(!compact){
@@ -402,7 +498,11 @@ export default {
     lampOn=!lampOn;ctx.sfx('radio');return true;
    },
    onIdleEnd(){
-    star.visible=cube.visible=false;rig.brush.visible=true;
+    star.visible=cube.visible=butterfly.visible=envelope.visible=letterSheet.visible=letterGlow.visible=puddle.visible=false;
+    rig.brush.visible=true;
+    paintPots[0].rotation.z=0;paintPots[0].position.set(.943,-1.235,1.221);
+    if(blackoutActive){lampOn=lampBeforeBlackout;blackoutActive=false;}
+    awfulDrawn=cometFired=false;
     mug.position.copy(rest);mug.rotation.z=0;
     rig.left.rotation.set(-.31,0,-.48);rig.artist.rotation.y=.065;
     knocks=taps=0;door.rotation.z=0;antenna.rotation.z=-.33;},
@@ -432,11 +532,11 @@ export default {
     shuttle.position.set((t*.3)%7-3.5,.384+.19*Math.sin(t*.4),.092);
     shuttle.visible=Math.abs(shuttle.position.x)<2.15;
     if(lights.party.intensity<.2){
-     lights.light.intensity=lampOn?1.21:.72;
-     lights.hemi.intensity=lampOn?1.08:.92;
-     lights.rim.intensity=1.81;
+     lights.light.intensity=blackoutActive?.24:(lampOn?1.21:.72);
+     lights.hemi.intensity=blackoutActive?.38:(lampOn?1.08:.92);
+     lights.rim.intensity=blackoutActive?1.15:1.81;
     }
-    key.intensity=lampOn?2.13:.31;
+    key.intensity=blackoutActive?.15:(lampOn?2.13:.31);
     const warmth=4.13+.29*Math.sin(t*2.7)+.1*Math.sin(t*7.4);
     shade.rotation.z=-.45+.034*rate*Math.sin(t*1.53);
     light.intensity+=((lampOn?warmth:.12)-light.intensity)*Math.min(1,dt*6);

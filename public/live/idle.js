@@ -1,4 +1,4 @@
-import {clamp,easeInOutCubic,easeOutCubic,easeOutBack,pulse,envelope,smoothstep,damp} from './core/ease.js';
+import {clamp,easeInOutCubic,easeOutCubic,pulse,envelope,smoothstep,damp} from './core/ease.js';
 
 const defaultRoutines={
  salto:[],pincel:[],flotar:[],mirar:[],puerta:[],radio:[],escondite:[],borrar:[],camara:[],siesta:[]
@@ -31,8 +31,12 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
  }).catch(()=>{});
 
  let quietSince=clock(),started=0,current='',previous='',bag=[],spoke=false,forced=false,marks=new Set();
- let lastChat=quietSince,milestone=0;
+ let lastChat=quietSince,milestone=0,nextPause=pickPause(),silentTurn=false,afkReq=0;
  const variantBags=new Map(),lastVariant=new Map();
+
+ function pickPause(min=15,max=40){
+  return min+Math.random()*(max-min);
+ }
 
  // Smooth blend state.
  let blend=null;
@@ -44,7 +48,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
   out.gs=group.scale.x;
   if(hooks.head){out.hx=hooks.head.rotation.x;out.hy=hooks.head.rotation.y;out.hz=hooks.head.rotation.z;}
   else{out.hx=out.hy=out.hz=0;}
-  // tip offset captured by caller through rig; keep neutral here
   out.tx=out.ty=out.tz=0;
  }
 
@@ -78,24 +81,26 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
  }
 
  function finishRoutine(){
-  // Smooth return to base instead of snap reset.
   const from={};
   capturePose(from);
   blend={from,to:{gx:0,gy:0,gz:0,grx:0,gry:0,grz:0,gs:1,hx:0,hy:0,hz:0,tx:0,ty:0,tz:0},start:clock(),dur:.32,kind:'end'};
   quietSince=clock();
-  spoke=false;forced=false;current='';marks.clear();
+  nextPause=pickPause(15,40);
+  spoke=false;forced=false;silentTurn=false;current='';marks.clear();
   if(hooks.onIdleEnd)hooks.onIdleEnd();
  }
 
  function interrupt(hard=false){
+  afkReq++;
   quietSince=clock();
+  nextPause=pickPause(15,40);
   if(current){
    const from={};
    capturePose(from);
    blend={from,to:{gx:0,gy:0,gz:0,grx:0,gry:0,grz:0,gs:1,hx:0,hy:0,hz:0,tx:0,ty:0,tz:0},start:clock(),dur:hard?.18:.26,kind:'interrupt'};
   }
   if(spoke){voice.pause();if(hooks.onCaption)hooks.onCaption('');}
-  spoke=false;forced=false;current='';marks.clear();
+  spoke=false;forced=false;silentTurn=false;current='';marks.clear();
   if(hard){
    group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.setScalar(1);
    if(hooks.head)hooks.head.rotation.set(0,0,0);
@@ -131,8 +136,10 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
   return {idx,text:list[idx]||''};
  }
 
- function playRoutineVoice(routine){
-  const {idx,text}=pickVariant(routine);
+ function playRecordedBackup(routine,overrideIdx,overrideText){
+  const picked=pickVariant(routine);
+  const idx=Number.isInteger(overrideIdx)?overrideIdx:picked.idx;
+  const text=overrideText||picked.text;
   const rate=(settingsRef?.voiceSpeed??120)/100;
   if(text && canSpeakRef && settingsRef?.idleMode==='voz' && (voice.paused || voice.ended)){
    const list=lines[routine]||fallbackLines[routine]||[];
@@ -152,12 +159,57 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
   }
  }
 
+ async function requestLiveAfkSpeech(routine,silence){
+  const token=++afkReq;
+  try{
+   const res=await fetch('/idle/next',{
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({activity:routine||'en el taller',silenceSeconds:Math.round(silence),milestone})
+   });
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const data=await res.json();
+   if(token!==afkReq || !current)return;
+   if(data.evento && typeof sceneRoutines[data.evento]==='function'){
+    current=data.evento;
+    previous=data.evento;
+    started=clock();
+   }
+   const rate=(settingsRef?.voiceSpeed??120)/100;
+   if(data.audio && canSpeakRef && settingsRef?.idleMode==='voz' && (voice.paused || voice.ended)){
+    voice.src='data:audio/ogg;base64,'+data.audio;
+    voice.defaultPlaybackRate=rate;voice.playbackRate=rate;voice.preservesPitch=true;
+    spoke=true;
+    if(hooks.onSpeak)hooks.onSpeak(voice,data.texto);
+    if(hooks.onCaption && data.texto)hooks.onCaption(data.texto,Math.max(6,data.texto.length*.068/rate+2.5));
+    voice.play().catch(err=>{
+     spoke=false;
+     if(err?.name==='NotAllowedError' && hooks.onAudioBlocked)hooks.onAudioBlocked();
+    });
+   }else if(data.source==='fallback' && data.fallbackRoutine && canSpeakRef && settingsRef?.idleMode==='voz'){
+    playRecordedBackup(data.fallbackRoutine,data.fallbackIdx,data.texto);
+   }else if(hooks.onCaption && data.texto){
+    hooks.onCaption(data.texto,6.4);
+   }
+  }catch{
+   if(token===afkReq && current)playRecordedBackup(routine);
+  }
+ }
+
+ function playRoutineVoice(routine,forceRecorded=false,silence=0){
+  if(forceRecorded){
+   playRecordedBackup(routine);
+   return;
+  }
+  void requestLiveAfkSpeech(routine,silence);
+ }
+
  let canSpeakRef=true,settingsRef=null;
  function trigger(routine,withVoice=false){
   if(!Object.hasOwn(lines,routine) && !Object.hasOwn(sceneRoutines,routine) && !Object.hasOwn(defaultRoutines,routine))return false;
   interrupt(true);
   current=previous=routine;started=clock();forced=true;marks.clear();
-  if(withVoice)playRoutineVoice(routine);
+  if(withVoice)playRoutineVoice(routine,false,0);
   return true;
  }
 
@@ -186,16 +238,19 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    interrupt(true);
    milestone=due;
    current=['','publico','reto','siesta'][due];
+   silentTurn=false;
   }else if(!current){
-   const pause=quietSince===lastChat?settings.idleSeconds:Math.max(1.6,settings.idleSeconds-30);
-   if(now-quietSince<pause)return;
+   const minPause=settings.idleSeconds>40?Math.max(nextPause,settings.idleSeconds):nextPause;
+   if(now-quietSince<minPause)return;
+   // Deliberate quiet gestures (~28% silent turns) so Fox does not talk nonstop.
+   silentTurn=milestone<3 && Math.random()<.28;
    current=milestone===3?'siesta':pickRoutine();
   }else if(current==='siesta' && !forced && now-started>2){
    for(const eye of rig.eyes)eye.scale.y=.055;
   }
   once('start',true,()=>{
    previous=current;started=now;blend=null;
-   if(!forced)playRoutineVoice(current);
+   if(!forced && !silentTurn)playRoutineVoice(current,false,silence);
    if(current==='baila' && settings.music!=='silencio' && canSpeak)hooks.onDance?.();
   });
   if(spoke && settings.idleMode!=='voz'){voice.pause();spoke=false;}
@@ -206,19 +261,15 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
   const p=clamp((now-started)/dur,0,sleeping?.55:1);
   const head=hooks.head;
 
-  // Base pose each frame (routines add to this).
   resetPoseTargets();
   const baseTipX=tip.x,baseTipY=tip.y,baseTipZ=tip.z;
 
   if(current==='pincel')hooks.onSketch?.(p);
   if(typeof sceneRoutines[current]==='function'){
-   // scene routines still receive arc for backward compat; pass extra helpers on rig
    const r=rig||{troupe:group,head,tip};
-   sceneRoutines[current](p,wave(pi*p),Object.assign({easeOutCubic,easeInOutCubic,pulse,envelope,smoothstep,amp,mood,dt:1/60},r));
-   // Scene routines mutate group/head/tip directly; don't overwrite them.
+   sceneRoutines[current](p,wave(pi*p),Object.assign({easeOutCubic,easeInOutCubic,pulse,envelope,smoothstep,amp,mood,dt:1/60,onAwful:hooks.onAwful},r));
   }else{
    runBuiltIn(current,p,amp,tip,baseTipX,baseTipY,baseTipZ,head,viewHeight);
-   // Apply layered pose with body->head->tip follow-through.
    group.position.x=pose.gx;
    group.position.y=pose.gy;
    group.position.z=pose.gz;
@@ -227,12 +278,10 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    group.rotation.z=pose.grz;
    group.scale.setScalar(pose.gs);
    if(head){
-    // head lags slightly behind body for overlap.
     head.rotation.x=damp(head.rotation.x,pose.hx,10,1/60);
     head.rotation.y=damp(head.rotation.y,pose.hy,10,1/60);
     head.rotation.z=damp(head.rotation.z,pose.hz,10,1/60);
    }
-   // tip gets a bit of delayed follow from body motion.
    tip.x+=(pose.tx);
    tip.y+=(pose.ty);
    tip.z+=(pose.tz);
@@ -245,12 +294,9 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
  }
 
  function runBuiltIn(name,p,amp,tip,baseTipX,baseTipY,baseTipZ,head,viewHeight){
-  const eIn=easeOutCubic;
   const eIO=easeInOutCubic;
   if(name==='salto'){
-   // Anticipation squat -> jump arc -> soft landing -> settle
    const anticipate=smoothstep(.0,.14,p)*(1-smoothstep(.14,.22,p));
-   const jump=smoothstep(.14,.22,p)*(1-smoothstep(.72,.92,p));
    const land=pulse(p,.72,.95);
    const airT=clamp((p-.18)/.62,0,1);
    const arc=Math.sin(pi*airT);
@@ -260,7 +306,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    pose.grz=.06*anticipate - .10*arc*amp + .04*land;
    pose.gs=1 - .06*anticipate + .04*arc - .05*land;
    if(head){pose.hx=.12*anticipate - .18*lookUp + .10*land; pose.hz=-.06*anticipate;}
-   // tip reacts late (hand follow-through)
    pose.ty=-.15*anticipate + .35*arc*amp;
    pose.tx=.12*arc*amp;
   }else if(name==='pincel'){
@@ -277,7 +322,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    pose.hz=.17*arc*wave(p*10);pose.hx=.09*wave(p*14);
    pose.ty=.32*arc;pose.tx=.28*arc*wave(p*17);
   }else if(name==='flotar'){
-   // Drift up, gentle orbit, slow return.
    const up=eIO(smoothstep(0,.25,p));
    const down=1-eIO(smoothstep(.78,1,p));
    const float=up*down;
@@ -291,7 +335,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    if(head){pose.hx=-.12*float+.04*wave(p*pi*3); pose.hy=.08*sway*float; pose.hz=.06*sway*float;}
    pose.tx=.25*float*sway; pose.ty=.35*float; pose.tz=.1*float;
   }else if(name==='mirar'){
-   // Turn to window, lean, small curious nod, return.
    const turn=eIO(smoothstep(0,.22,p))*(1-eIO(smoothstep(.78,1,p)));
    const lean=eIO(smoothstep(.18,.35,p))*(1-eIO(smoothstep(.7,.9,p)));
    const nod=pulse(p,.35,.65);
@@ -300,10 +343,8 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    pose.gx=.08*turn;
    if(head){pose.hy=-.55*turn*amp; pose.hx=-.16*lean+.06*nod; pose.hz=-.05*turn;}
    pose.tx=.45*turn*amp;
-   pose.ty=.95*easeOutCubic(smoothstep(0,.22,p))* (1-smoothstep(.78,1,p))*amp - .15*nod;
-
+   pose.ty=.95*easeOutCubic(smoothstep(0,.22,p))*(1-smoothstep(.78,1,p))*amp - .15*nod;
   }else if(name==='puerta'){
-   // Walk-ish lean to door, knock 3 times with recoil, handle rattle, disappointed slump.
    const approach=eIO(smoothstep(0,.18,p))*(1-eIO(smoothstep(.86,1,p)));
    const knock1=pulse(p,.20,.28);
    const knock2=pulse(p,.31,.39);
@@ -328,7 +369,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    once('k3',p>.42,()=>{if(hooks.onKnock)hooks.onKnock();});
    if(rattleWin && hooks.onDoorRattle)hooks.onDoorRattle(rattle);
   }else if(name==='radio'){
-   // Step to radio, tap tap, listen/tilt head.
    const approach=eIO(smoothstep(0,.2,p))*(1-eIO(smoothstep(.86,1,p)));
    const tap1=pulse(p,.24,.32);
    const tap2=pulse(p,.42,.50);
@@ -346,7 +386,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    once('r1',p>.24,()=>{if(hooks.onRadioTap)hooks.onRadioTap();});
    once('r2',p>.42,()=>{if(hooks.onRadioTap)hooks.onRadioTap();});
   }else if(name==='escondite'){
-   // Quick duck behind easel, peek left-right, pop back up.
    const duck=eIO(smoothstep(0,.18,p))*(1-eIO(smoothstep(.82,1,p)));
    const peek=wave(p*pi*3);
    pose.gy=-.88*duck*amp;
@@ -355,7 +394,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    if(head){pose.hy=.42*duck*peek; pose.hx=.16*duck; pose.hz=.06*duck*peek;}
    pose.ty=-.45*duck; pose.tx=.12*duck*peek;
   }else if(name==='borrar'){
-   // Lean to canvas, frantic scrub, step back to inspect.
    const inScrub=eIO(smoothstep(0,.12,p));
    const scrubWin=inScrub*(1-smoothstep(.72,.82,p));
    const inspect=smoothstep(.75,.88,p)*(1-smoothstep(.94,1,p));
@@ -369,7 +407,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    pose.tz=-.45*scrubWin;
    if(p>.75)pose.gz-=.35*easeOutCubic(smoothstep(.75,.95,p));
   }else if(name==='camara'){
-   // Step toward camera, lean in, curious tilt, slight recoil.
    const approach=eIO(smoothstep(0,.2,p))*(1-eIO(smoothstep(.82,1,p)));
    const squish=pulse(p,.35,.55);
    pose.gx=.95*approach*amp;
@@ -380,7 +417,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    if(head){pose.hz=.16*wave(p*pi*3)*approach; pose.hy=.14*wave(p*pi*2)*approach; pose.hx=.06*approach-.04*squish;}
    pose.ty=.25*approach; pose.tx=.2*approach;
   }else if(name==='siesta'){
-   // Slump, nod off, micro snore jerk, wake up.
    const down=eIO(smoothstep(0,.2,p))*(1-eIO(smoothstep(.84,1,p)));
    const nod1=pulse(p,.28,.45);
    const nod2=pulse(p,.55,.72);
@@ -391,7 +427,6 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    pose.ty=-.35*down + .08*wake;
    pose.tx=.08*wave(p*pi*10)*down*amp;
   }
-  if(!head){/* no-op */}
  }
 
  return {activity,interrupt,trigger,tick,setScene,setMood,get active(){return Boolean(current||blend);},get current(){return current;}};

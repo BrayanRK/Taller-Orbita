@@ -124,6 +124,21 @@ const cues={
 function localAnswer(job,history){
  const text=job.comment||'';
  if(!text)return fallbackReaction(job);
+ if(job.afkDecision){
+  if(job.afkDecision.evento==='carta'){
+   return job.afkDecision.decision==='aceptar'
+    ?'¡Listo, la abro ya! Dice: "Alguien dejó estrellas en tu puerta"... qué misterio.'
+    :'Tienes razón, mejor la dejo sellada antes de que muerda.';
+  }
+  if(job.afkDecision.evento==='retrato_horrible'){
+   return job.afkDecision.decision==='aceptar'
+    ?'¡Menos mal me apoyas! Ya mismo paso la espátula por este desastre.'
+    :'¿En serio lo dejo así? Bueno, lo llamaremos arte abstracto espacial.';
+  }
+  return job.afkDecision.decision==='aceptar'
+   ?'¡Hágale pues! Me convenciste de una.'
+   :'Está bien, te hago caso y lo dejo quieto por ahora.';
+ }
  if(/\b(eres|sos)\b.*\b(ia|inteligencia artificial|bot|robot)\b/i.test(text))
   return 'sí, soy una IA. Y esta cola tiene vida propia.';
  if(/color favorito|mi color/i.test(text)){
@@ -139,18 +154,21 @@ function localAnswer(job,history){
 
 export async function reply(job,memory,world){
  const history=memory.get(job.userId)||[],recent=recentRoom.get(memory)||[];
- const event=job.comment || (
+ const baseEvent=job.comment || (
   job.type==='gift'?'Regalo recibido: '+job.gift+'. Agradece el regalo y celebra en una frase breve.':
   job.type==='follow'?'Acaba de seguirte. Agradece y anuncia su retrato en una frase breve.':
   job.type==='join'?'Acaba de entrar al taller y le vas a hacer un retrato rápido. Salúdalo en una frase muy breve.':
   'Acaba de entrar al directo. Dale una bienvenida muy breve (una sola frase corta) y natural.'
  );
+ const event=job.afkDecision
+  ?`Respondiendo a tu pregunta "${job.afkDecision.pregunta}" (decisión: ${job.afkDecision.decision}): ${baseEvent}`
+  :baseEvent;
  const isQuickGreeting=!job.comment;
  const message={role:'user',content:event};
  let text=/\b(eres|sos)\b.*\b(ia|inteligencia artificial|bot|robot)\b/i.test(event)
-  ?localAnswer(job,history):cues[job.cmd]?nextFromBag(job.cmd,cues[job.cmd]):'';
+  ?localAnswer(job,history):(!job.afkDecision && cues[job.cmd])?nextFromBag(job.cmd,cues[job.cmd]):'';
  if(!text && hasAiProvider()){
-  const context={escena:world.scene,humor:world.mood,fianza:world.fianza,retratos:world.portraits,testigos:world.witnesses.slice(-4).map(n=>safe(n,'artista')),accion:job.cmd,evitaRepetir:recent.slice(-5)};
+  const context={escena:world.scene,humor:world.mood,fianza:world.fianza,retratos:world.portraits,testigos:world.witnesses.slice(-4).map(n=>safe(n,'artista')),accion:job.cmd,decisionChat:job.afkDecision||null,evitaRepetir:recent.slice(-5)};
   try{
    const answer=await askPool([{role:'system',content:SYSTEM_PROMPT+' '+JSON.stringify(context)},...history,message]);
    const sentences=safe(answer).match(/[^.!?…]+[.!?…]*/gu);
