@@ -14,10 +14,32 @@ const camera=new T.OrthographicCamera(-3,3,5,-5,.1,50);
 camera.position.set(0,2,11);
 camera.lookAt(0,.1,0);
 
-const renderer=new T.WebGLRenderer({antialias:true});
+function createRenderer(){
+ const attempts=[
+  ()=>new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}),
+  ()=>new T.WebGLRenderer({antialias:false,powerPreference:'default'}),
+  ()=>new T.WebGLRenderer({antialias:false,failIfMajorPerformanceCaveat:false}),
+  ()=>new T.WebGL1Renderer({antialias:false,failIfMajorPerformanceCaveat:false})
+ ];
+ for(const make of attempts){
+  try{return make();}catch{}
+ }
+ return null;
+}
+
+const renderer=createRenderer();
+if(!renderer){
+ if(caption){
+  caption.textContent='No se pudo iniciar WebGL en este navegador. Cierra otras pestañas o activa la aceleración gráfica.';
+  caption.classList.add('show');
+ }
+ throw Error('No se pudo crear ningún contexto WebGL');
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.06;
+renderer.domElement.addEventListener('webglcontextlost',e=>e.preventDefault(),false);
+addEventListener('pagehide',e=>{if(!e.persisted){try{renderer.dispose();renderer.forceContextLoss();}catch{}}},{once:true});
 stage.prepend(renderer.domElement);
 scene.background=new T.Color(0x44354b);
 

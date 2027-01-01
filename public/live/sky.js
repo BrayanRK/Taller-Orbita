@@ -2,7 +2,7 @@ import * as T from '/three.js';
 
 // A single background plane keeps the aurora independent of scene geometry.
 export function buildSky(scene){
- const uniforms={time:{value:0},base:{value:new T.Color()},accent:{value:new T.Color()},mode:{value:2},pulse:{value:0},shift:{value:0}};
+ const uniforms={time:{value:0},base:{value:new T.Color('#44354b')},accent:{value:new T.Color('#e6aa53')},mode:{value:2},pulse:{value:0},shift:{value:0}};
  const material=new T.ShaderMaterial({uniforms,depthWrite:false,depthTest:false,
  vertexShader:'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.999,1.);}',
  fragmentShader:`varying vec2 v; uniform float time,mode,pulse,shift;uniform vec3 base,accent;
