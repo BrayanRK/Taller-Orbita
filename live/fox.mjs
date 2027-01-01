@@ -68,7 +68,14 @@ export function fallbackReaction(job){
  return addressViewer(job.name,nextFromBag('follow',FOLLOW_FALLBACKS));
 }
 
-export const sceneAnnouncement=()=>'¡A pintar bajo las estrellas!';
+const aliases=new Map(Object.entries({
+ taller:'pincel',cocina:'radio',tostada:'radio',esclusa:'puerta',escotilla:'puerta',alarma:'salto',
+ paseo:'flotar',basura:'flotar',cable:'flotar',galeria:'mirar',curador:'mirar',oficina:'pista',
+ sello:'pista',libertad:'salto',playa:'salto'
+}));
+export const workshopRoutine=id=>aliases.get(id)||id;
+export const workshopCommand=text=>workshopRoutine(detectCommand(text)||detectSceneCommand(text));
+
 export function detectSceneCommand(text){
  const low=String(text||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
  if(/\b(taller|estudio)\b/.test(low))return 'taller';

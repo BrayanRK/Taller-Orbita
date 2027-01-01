@@ -2,7 +2,7 @@ import * as T from '/three.js';
 import {idleDirector} from '/idle.js';
 import {buildSky} from '/sky.js';
 import {createRig} from '/core/rig.js';
-import {createSceneManager,SCENE_IDS} from '/scenes/manager.js';
+import {createSceneManager} from '/scenes/manager.js';
 
 const stage=document.querySelector('main');
 const caption=document.querySelector('#caption');
@@ -402,9 +402,7 @@ const sceneManager=createSceneManager({
  }
 });
 
-const urlScene=new URLSearchParams(location.search).get('scene');
-const initialScene=SCENE_IDS.includes(urlScene)?urlScene:'taller';
-void sceneManager.go(initialScene,{instant:true,reason:'init'});
+void sceneManager.go('taller',{instant:true,reason:'init'});
 
 const stream=new EventSource('/stream');
 stream.addEventListener('state',e=>{
@@ -428,18 +426,7 @@ stream.addEventListener('state',e=>{
  stage.style.setProperty('--gold',gold);
  rig.setColors(settings);
 
- if(!urlScene && settings.scene && sceneManager.current && settings.scene!==sceneManager.current.id){
-  void sceneManager.go(settings.scene,{reason:'panel'});
- }else{
-  applySceneVisuals(sceneManager.current,sceneManager.instance);
- }
-});
-
-stream.addEventListener('scene',e=>{
- if(urlScene)return;
- const d=JSON.parse(e.data);
- if(d?.id)void sceneManager.go(d.id,{reason:d.reason||'panel'});
- if(d?.phrase)showCaption(d.phrase,6);
+ applySceneVisuals(sceneManager.current,sceneManager.instance);
 });
 
 stream.addEventListener('world',e=>{
@@ -452,7 +439,8 @@ stream.addEventListener('world',e=>{
 
 stream.addEventListener('reaction',e=>{
  const r=JSON.parse(e.data);
- if(r?.type)rig.react(r.type);
+ if(r.type==='libertad'){showCaption('¡Fianza pagada! Hoy pintamos libres.',5);rig.react('gift');}
+ else if(r?.type)rig.react(r.type);
 });
 
 const resize=new ResizeObserver(()=>{

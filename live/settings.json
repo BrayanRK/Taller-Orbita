@@ -25,6 +25,6 @@
   "greetingMode": "all",
   "giftRules": [],
   "scene": "taller",
-  "sceneAutoMinutes": 30,
+  "sceneAutoMinutes": 0,
   "sceneOrder": "random"
 }

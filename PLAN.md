@@ -322,11 +322,11 @@ Son dos recorridos independientes y ambos se conservan. Las simulaciones actuale
 ## Entrega del taller único
 
 - [x] Voz. `live/fox.mjs` reemplaza la personalidad anterior. Edge TTS y FFmpeg con Salomé, 36 grabaciones de taller nuevas y reproductor único. Comprobados los 36 archivos, respuesta con audio Ogg por SSE ante «¿Eres una IA?» y memoria local de dos personas con colores diferentes. No hay clave de Groq en el entorno actual.
-- [ ] Taller fijo y órdenes anteriores dentro del taller.
+- [x] Taller fijo y órdenes anteriores dentro del taller. Servidor y visor fijos en taller, panel sin selector, alias en live/fox.mjs. Prueba aislada con estado de esclusa, cambio directo, PATCH de rotación, seis nombres y fianza en cero. Se mantuvo taller y rotación 0.
 - [ ] Inactividad animada, dubstep, reto y sueño.
 - [ ] Seis reacciones del chat.
 - [ ] Taller con vida.
 - [ ] Celebración de regalos.
 - [ ] Pista rotativa.
 
-Siguiente paso · Fijar el taller en servidor, panel y navegador.
+Siguiente paso · Coreografías, boceto y reloj de inactividad.

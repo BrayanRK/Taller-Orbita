@@ -1,6 +1,6 @@
 import {disposeGroup} from './dispose.js';
 
-export const SCENE_IDS=['taller','cocina','esclusa','paseo','galeria','oficina','libertad'];
+export const SCENE_IDS=['taller'];
 
 export function createSceneManager({T,threeScene,stage,lights,rig,onSwap}){
  const cache=new Map();

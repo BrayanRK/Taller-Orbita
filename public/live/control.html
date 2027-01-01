@@ -136,35 +136,18 @@ output{display:block;margin-top:10px;min-height:1.2em;font-size:12px;color:var(-
           <option value="escondite">Taller: escondite</option><option value="borrar">Taller: borrar</option><option value="camara">Taller: camara</option>
           <option value="siesta">Taller: siesta</option><option value="salto">Taller: salto</option><option value="pincel">Taller: pincel</option><option value="mirar">Taller: mirar</option>
           <option value="tostada">Cocina: tostada</option><option value="escotilla">Esclusa: escotilla</option><option value="alarma">Esclusa: alarma</option>
-          <option value="cable">Paseo: cable</option><option value="curador">Galería: curador</option><option value="sello">Oficina: sello</option><option value="playa">Libertad: playa</option>
+          <option value="cable">Paseo: cable</option><option value="curador">Galería: curador</option><option value="pincel">Firma de Fox</option><option value="playa">Libertad: playa</option>
         </select>
         <button type="button" class="ghost" id="btnIdle">Probar rutina con voz</button>
       </div>
       <output id="simStatus" aria-live="polite"></output>
     </fieldset>
 
-    <fieldset id="scenesBox"><legend>Escenarios y fianza orbital</legend>
-      <div class="row">
-        <label style="flex:1;min-width:200px">Escenario activo
-          <select id="scene">
-            <option value="taller">1. Taller orbital (base)</option>
-            <option value="cocina">2. Cocina orbital</option>
-            <option value="esclusa">3. Esclusa de salida</option>
-            <option value="paseo">4. Paseo espacial</option>
-            <option value="galeria">5. Galería de retratos</option>
-            <option value="oficina">6. Oficina del contrato</option>
-            <option value="libertad">7. Final «Libertad»</option>
-          </select>
-        </label>
-        <button type="button" id="btnSceneNow">Cambiar ahora</button>
-      </div>
-      <div class="grid">
-        <label>Auto-rotación cada N minutos (0 = apagada)<input id="sceneAutoMinutes" type="number" min="0" max="120" required></label>
-        <label>Orden de rotación<select id="sceneOrder"><option value="seq">Secuencial</option><option value="random">Aleatoria</option></select></label>
-      </div>
+    <fieldset id="scenesBox"><legend>Fianza del taller</legend>
+      <input type="hidden" id="scene"><input type="number" hidden id="sceneAutoMinutes"><input type="hidden" id="sceneOrder">
       <div class="row">
         <button type="button" class="ghost" id="btnResetFianza">Reiniciar fianza (100 CR)</button>
-        <button type="button" class="ghost" id="btnPayFianza">Pagar fianza (0 CR → Libertad)</button>
+        <button type="button" class="ghost" id="btnPayFianza">Pagar fianza (0 CR)</button>
       </div>
       <output id="sceneStatus" aria-live="polite"></output>
     </fieldset>
@@ -306,22 +289,13 @@ by('btnConnectLive').onclick=async()=>{
  }catch{by('liveStatus').textContent='No se pudo cambiar la cuenta.';uiSfx('error');}
 };
 
-by('btnSceneNow').onclick=async()=>{
- const id=by('scene').value;
- by('sceneStatus').textContent='Cambiando a '+id+'...';
- try{
-  const r=await fetch('/scene',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,reason:'panel'})});
-  if(!r.ok)throw Error();
-  by('sceneStatus').textContent='Escena activa: '+id;uiSfx('ok');flash(by('sceneStatus'));
- }catch{by('sceneStatus').textContent='No se pudo cambiar la escena.';uiSfx('error');}
-};
 by('btnResetFianza').onclick=async()=>{
  const r=await fetch('/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'resetFianza'})});
  if(r.ok){by('sceneStatus').textContent='Fianza reiniciada a 100 CR.';showState(await(await fetch('/state')).json());uiSfx('ok');flash(by('sceneStatus'));}
 };
 by('btnPayFianza').onclick=async()=>{
  const r=await fetch('/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'setFianza',fianza:0})});
- if(r.ok){by('sceneStatus').textContent='Fianza en 0 CR · Escena Libertad activada.';showState(await(await fetch('/state')).json());uiSfx('ok');flash(by('sceneStatus'));}
+ if(r.ok){by('sceneStatus').textContent='Fianza en 0 CR · ¡Fox es libre en el taller!';showState(await(await fetch('/state')).json());uiSfx('ok');flash(by('sceneStatus'));}
 };
 
 document.querySelector('form').onsubmit=async e=>{

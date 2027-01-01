@@ -1,6 +1,6 @@
 import dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
-import {reply,welcomeLine,detectCommand,detectSceneCommand,sceneAnnouncement,safe} from './fox.mjs';
+import {reply,welcomeLine,workshopCommand,workshopRoutine,safe} from './fox.mjs';
 import {synthesizeEdgeOgg} from './edge-tts.mjs';
 import {openFollowHistory} from './follow-history.mjs';
 import {openChatHistory} from './chat-history.mjs';
@@ -28,7 +28,7 @@ try{
 }
 let activeTikTokUsername=String(settings.tiktokUsername||process.env.TIKTOK_LIVE_USERNAME||'').trim().replace(/^@/,'');
 
-const defaultWorld={fianza:100,portraits:0,mood:'esperanzado',scene:settings.scene||'taller',witnesses:[]};
+const defaultWorld={fianza:100,portraits:0,mood:'esperanzado',scene:'taller',witnesses:[]};
 let world=structuredClone(defaultWorld);
 try{
  const savedWorld=JSON.parse(await readFile(worldFile,'utf8'));
@@ -37,14 +37,15 @@ try{
    fianza:Number.isFinite(Number(savedWorld.fianza))?Math.max(0,Math.min(1000,Math.round(Number(savedWorld.fianza)))):100,
    portraits:Number.isFinite(Number(savedWorld.portraits))?Math.max(0,Math.round(Number(savedWorld.portraits))):0,
    mood:['aburrido','esperanzado','harto','eufórico'].includes(savedWorld.mood)?savedWorld.mood:'esperanzado',
-   scene:SCENE_IDS.includes(savedWorld.scene)?savedWorld.scene:(settings.scene||'taller'),
+   scene:'taller',
    witnesses:Array.isArray(savedWorld.witnesses)?savedWorld.witnesses.slice(-8).map(w=>String(w).slice(0,48)):[]
   };
  }
 }catch(e){
  if(e.code!=='ENOENT')console.warn('No se pudo leer state.json, usando estado inicial');
 }
-settings.scene=world.scene;
+const studio={scene:'taller',sceneAutoMinutes:0};
+Object.assign(settings,studio);
 
 let writingWorld=false;
 async function saveWorld(){
@@ -66,9 +67,6 @@ let connection=process.env.ORBITA_PROVIDER_MODULE?'Buscando el LIVE de @'+active
 let generation=randomUUID(),firstComment;
 let lastActivityAt=Date.now();
 let lastGiftAt=0;
-let lastPortraitAt=0;
-let lastSceneChangeAt=Date.now();
-let lastChatSceneAt=0;
 let witnessSeq=0;
 
 const MIME_TYPES={
@@ -114,10 +112,6 @@ const state=()=>({
 const emit=(res)=>res.write('event: state\ndata: '+JSON.stringify(state())+'\n\n');
 const emitWorld=(res)=>res.write('event: world\ndata: '+JSON.stringify(world)+'\n\n');
 const broadcastWorld=()=>{for(const c of clients)emitWorld(c);};
-const broadcastScene=(id,reason,phrase)=>{
- const payload=JSON.stringify({id,reason,phrase:phrase||sceneAnnouncement(id)});
- for(const v of viewers)v.write('event: scene\ndata: '+payload+'\n\n');
-};
 const broadcastReaction=(type)=>{
  const payload=JSON.stringify({type});
  for(const v of viewers)v.write('event: reaction\ndata: '+payload+'\n\n');
@@ -137,19 +131,6 @@ function updateMood(){
   broadcastWorld();
   void saveWorld();
  }
-}
-
-async function changeScene(nextId,reason='panel',phrase){
- if(!SCENE_IDS.includes(nextId))return false;
- if(world.scene===nextId && reason!=='init')return false;
- world.scene=nextId;
- settings.scene=nextId;
- lastSceneChangeAt=Date.now();
- broadcastScene(nextId,reason,phrase);
- broadcastWorld();
- for(const c of clients)emit(c);
- await saveWorld();
- return true;
 }
 
 function filterEvent(ev){
@@ -175,7 +156,6 @@ function applyWorldEvent(ev){
   world.fianza=Math.max(0,world.fianza-delta);
   world.portraits++;
   if(ev.type==='gift')lastGiftAt=now;
-  lastPortraitAt=now;
   if(ev.name){
    const label='@'+String(ev.name).replace(/^@/,'').slice(0,24);
    world.witnesses=[...world.witnesses.filter(w=>w!==label),label].slice(-8);
@@ -184,12 +164,7 @@ function applyWorldEvent(ev){
   world.mood=computeMood(now);
   broadcastWorld();
   void saveWorld();
-  if(prevFianza>0 && world.fianza===0 && world.scene!=='libertad'){
-   void changeScene('libertad','historia',sceneAnnouncement('libertad'));
-  }else if(ev.type==='gift' && (Number(ev.coins)||0)>=settings.largeGiftCoins){
-   const requested=detectSceneCommand(ev.giftName||'');
-   if(requested && requested!==world.scene)void changeScene(requested,'regalo');
-  }
+  if(prevFianza>0 && !world.fianza)broadcastReaction('libertad');
  }
  updateMood();
 }
@@ -225,17 +200,7 @@ async function dispatch(){
    const memory=session.memory;
    let phrase=safe(template.replaceAll('{nombre}',()=>String(job.name||'')).replaceAll('{regalo}',()=>String(job.gift||'')));
    if(job.comment){
-    job.cmd=detectCommand(job.comment);
-    const wantedScene=detectSceneCommand(job.comment);
-    if(wantedScene && wantedScene!==world.scene && session.participants.has(job.userId)){
-     const now=Date.now();
-     if(now-lastChatSceneAt>=90000){
-      lastChatSceneAt=now;
-      void changeScene(wantedScene,'chat');
-     }
-    }else if(job.cmd==='puerta' && world.scene==='taller'){
-     void changeScene('esclusa','historia');
-    }
+    job.cmd=workshopCommand(job.comment);
     phrase=await reply(job,memory,world);
    }else if((job.type==='follow' || job.type==='gift') && !customTemplate){
     phrase=await reply(job,memory,world);
@@ -255,7 +220,6 @@ async function dispatch(){
    }
    if(session.memory!==memory)continue;
    if(!viewers.size){session.enqueue(job);break;}
-   if(job.type==='follow' || job.type==='gift' || job.type==='join' || job.type==='welcome')lastPortraitAt=Date.now();
    witnessSeq++;
    for(const v of viewers)v.write('event: portrait\ndata: '+JSON.stringify({type:job.type,name:job.name,avatar:job.avatar,priority:job.priority,dance:job.dance,audio:job.audio,phrase,cmd:job.cmd||null,comment:job.comment||'',gift:job.type==='gift'?job.gift:'',witness:witnessSeq})+'\n\n');
   }
@@ -339,21 +303,7 @@ async function restartProvider(username){
 }
 void restartProvider(activeTikTokUsername);
 
-// Periodic mood check & auto-rotation between scenes (never mid-portrait).
-setInterval(()=>{
- updateMood();
- const mins=Number(settings.sceneAutoMinutes)||0;
- if(mins<=0 || draining || session.queue.length>0)return;
- const now=Date.now();
- if(now-lastPortraitAt<(settings.drawingSeconds+3)*1000)return;
- if(now-lastSceneChangeAt<mins*60000)return;
- const pool=SCENE_IDS.filter(id=>id!==world.scene && id!=='libertad');
- if(!pool.length)return;
- const next=settings.sceneOrder==='random'
-  ?pool[Math.floor(Math.random()*pool.length)]
-  :pool[(SCENE_IDS.indexOf(world.scene)+1)%pool.length];
- void changeScene(next,'auto');
-},10000).unref();
+setInterval(updateMood,10000).unref();
 
 const PORT=Number(process.env.ORBITA_PORT)||4175;
 const HOST=process.env.ORBITA_HOST||'0.0.0.0';
@@ -412,7 +362,7 @@ const server=http.createServer(async(req,res)=>{
    let ev;try{ev=JSON.parse(body);}catch{res.writeHead(400).end();return;}
    const id=String(ev?.id||'');
    if(!SCENE_IDS.includes(id)){res.writeHead(400).end();return;}
-   await changeScene(id,ev?.reason||'panel');
+   if(id!=='taller'){res.writeHead(409).end();return;}
    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true,scene:world.scene}));return;
   }
   if(req.method==='POST' && pathname==='/world'){
@@ -421,12 +371,11 @@ const server=http.createServer(async(req,res)=>{
    let ev;try{ev=JSON.parse(body);}catch{res.writeHead(400).end();return;}
    if(ev?.action==='resetFianza'){
     world.fianza=100;
-    if(world.scene==='libertad')await changeScene('taller','panel');
    }else if(ev?.action==='setFianza'){
     const val=Math.max(0,Math.min(1000,Math.round(Number(ev.fianza)||0)));
     const prev=world.fianza;
     world.fianza=val;
-    if(prev>0 && val===0)await changeScene('libertad','historia');
+    if(prev>0 && val===0)broadcastReaction('libertad');
    }else{res.writeHead(400).end();return;}
    broadcastWorld();for(const c of clients)emit(c);await saveWorld();
    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true,world}));return;
@@ -437,7 +386,7 @@ const server=http.createServer(async(req,res)=>{
    let ev;try{ev=JSON.parse(body);}catch{res.writeHead(400).end();return;}
    if(!ev || typeof ev!=='object'){res.writeHead(400).end();return;}
    if(ev.type==='idle'){
-    const routine=String(ev.routine||'').slice(0,24);
+    const routine=workshopRoutine(String(ev.routine||'').slice(0,24));
     if(!/^[a-z]+$/.test(routine)){res.writeHead(400).end();return;}
     for(const v of viewers)v.write('event: idle\ndata: '+JSON.stringify({routine})+'\n\n');
     res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true,routine}));return;
@@ -473,14 +422,13 @@ const server=http.createServer(async(req,res)=>{
    if(!valid(next)){res.writeHead(400).end();return;}
    if(writing){res.writeHead(409).end();return;}
    writing=true;
-   const prevScene=settings.scene;
+   Object.assign(next,studio);
    try{
     const temp=new URL('live/settings.tmp',root);
     await writeFile(temp,JSON.stringify(next,null,2));
     await rename(temp,config);
     settings=next;
    }finally{writing=false;}
-   if(settings.scene!==prevScene)await changeScene(settings.scene,'panel');
    if(String(settings.tiktokUsername||'').trim().replace(/^@/,'')!==activeTikTokUsername){
     void restartProvider(settings.tiktokUsername);
    }
