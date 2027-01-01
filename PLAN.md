@@ -325,8 +325,8 @@ Son dos recorridos independientes y ambos se conservan. Las simulaciones actuale
 - [x] Taller fijo y órdenes anteriores dentro del taller. Servidor y visor fijos en taller, panel sin selector, alias en live/fox.mjs. Prueba aislada con estado de esclusa, cambio directo, PATCH de rotación, seis nombres y fianza en cero. Se mantuvo taller y rotación 0.
 - [x] Inactividad animada, dubstep, reto y sueño. Selección sin repetir, boceto progresivo, cubo articulado, cola, ventanal, público y baile con 13,7 s de dubstep original. Reloj simulado 20 veces hasta 188 s con comentario a 30, reto a 60, sueño a 180 y despertar. Verificados cubo, baile con audio y boceto en Chromium.
 - [x] Seis reacciones del chat. Probados con eventos de comentarios normalizados y por el simulador. «Píntame» entra como request sin caducar como saludo, con avatar y audio Ogg por SSE. Una flor con inicial y colores según el nombre sustituye fotos ausentes. Verificados los gestos y el dibujo sin foto en Chromium.
-- [ ] Taller con vida.
+- [x] Taller con vida. En taller.js se animan estrellas fugaces periódicas y a pedido, el vapor sobre la taza, la pantalla y el brillo de la lámpara. Se mantiene el giro regulable del óleo. Revisados en Chromium con «estrella» y la visita al ventanal.
 - [ ] Celebración de regalos.
 - [ ] Pista rotativa.
 
-Siguiente paso · Dar vida al ventanal, la taza y la lámpara.
+Siguiente paso · Enlazar regalos y celebrar en el taller.

@@ -85,6 +85,19 @@ export default {
    block(windowFrame,oak,s*1.606,0,.131,.012,3.27,.016);
   }
   block(windowFrame,0x3f2c3c,0,-.48,.095,4.54,.067,.083);
+  const meteor=group(windowFrame,0,0,.049);
+  meteor.rotation.z=.41;
+  const trail=canvasMap(128,8,c=>{
+   const fade=c.createLinearGradient(0,0,128,0);
+   fade.addColorStop(0,'#fffdca');fade.addColorStop(1,'#ffa43d00');
+   c.fillStyle=fade;c.beginPath();c.moveTo(0,0);c.lineTo(128,4);c.lineTo(0,8);c.fill();
+  });
+  const streak=basic(0xffffff,trail);
+  streak.transparent=true;streak.depthWrite=false;
+  solid(meteor,new T.PlaneGeometry(.77,.047),streak,.385,0,0);
+  disk(meteor,basic(0xffffd8),0,0,0,.037,8);
+  glow(meteor,0,0,0,.46,0xffca5a,1);
+  let meteorAt=-1;
   const planet=group(windowFrame,-.73,-.95,.083);
   disk(planet,basic(0x359fc7),0,0,0,.305,24);
   ring(planet,basic(0x92ceef),0,0,.01,.305,.012);
@@ -276,6 +289,7 @@ export default {
   cylinder(mug,cream,0,.16,0,.178,.174,.041);
   cylinder(mug,0x431d22,0,.181,0,.153,.153,.01);
   ring(mug,0x17abb2,.178,.012,0,.088,.029,12);
+  const steam=Array.from({length:7},()=>glow(mug,0,.2,0,.16,0xfff0cd,.42));
   const star=group(root);star.visible=false;
   for(let i=0;i<4;i++)block(star,basic(0xfff4ac),0,0,0,.043,i%2?.24:.49,.03).rotation.z=i*tau/8;
   glow(star,0,0,0,.99,0xffba21,.95);
@@ -288,6 +302,7 @@ export default {
     r.head.rotation.set(.28-.21*sip,.24*(1-sip),-.09*sip);
    },
    estrella(p,arc,r){
+    if(!star.visible)meteorAt=performance.now()/1000+1;
     star.visible=true;star.scale.setScalar(arc);
     r.tip.set(.03,1.06+1.25*arc,1.01);
     star.position.copy(r.tip);
@@ -395,6 +410,19 @@ export default {
    update(t,dt){
     if(orbit.material.map===sky)orbit.rotation.z+=rate*dt*.009;
     else orbit.rotation.z=0;
+    if(meteorAt<0 || t>meteorAt+1.4)meteorAt=t+(meteorAt<0?2:6+Math.random()*8);
+    const flight=(t-meteorAt)/1.4;
+    meteor.visible=flight>0 && flight<1;
+    if(meteor.visible){
+     meteor.position.set(1.14-2.86*flight,1.47-1.24*flight,.049);
+     meteor.scale.setScalar(Math.min(1,Math.sin(Math.PI*flight)*2));
+    }
+    steam.forEach((wisp,i)=>{
+     const rise=(t*.54+i/steam.length)%1;
+     wisp.position.set(.063*Math.sin(8*rise+3*t),.19+.52*rise,.018);
+     wisp.scale.setScalar(.104+.127*rise);
+     wisp.material.opacity=.45*Math.sin(Math.PI*rise);
+    });
     planet.rotation.z=t*.13;
     shuttle.position.set((t*.3)%7-3.5,.384+.19*Math.sin(t*.4),.092);
     shuttle.visible=Math.abs(shuttle.position.x)<2.15;
@@ -404,7 +432,9 @@ export default {
      lights.rim.intensity=1.81;
     }
     key.intensity=lampOn?2.13:.31;
-    light.intensity+=((lampOn?4.13:.12)-light.intensity)*Math.min(1,dt*6);
+    const warmth=4.13+.29*Math.sin(t*2.7)+.1*Math.sin(t*7.4);
+    shade.rotation.z=-.45+.034*rate*Math.sin(t*1.53);
+    light.intensity+=((lampOn?warmth:.12)-light.intensity)*Math.min(1,dt*6);
     halo.material.opacity=light.intensity*.183;
     bulb.material.color.setHex(lampOn?0xffeca4:0x835034);
     bulbs.forEach((b,i)=>b.material.opacity=.68+.125*Math.sin(i+t*1.48));
@@ -424,7 +454,7 @@ export default {
    },
    dispose(){
     [lights.light.intensity,lights.hemi.intensity,lights.rim.intensity]=initialLighting;
-    key.shadow.dispose();sky.dispose();still.dispose();soft.dispose();
+    key.shadow.dispose();trail.dispose();sky.dispose();still.dispose();soft.dispose();
    }
   };
  }
