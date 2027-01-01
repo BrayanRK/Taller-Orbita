@@ -25,7 +25,9 @@ export function joinEvent(msg){
  if(msg.action!==1 && !(Number(msg.action||0)===0 && /enter|join/i.test(key)))return;
  const name=u?.displayId || u?.uniqueId || u?.nickname;
  if(!name)return;
- return {type:'join',id:msg.common?.msgId||randomUUID(),userId:String(u.id||msg.userId||name),name};
+ const photos=[u?.avatarMedium,u?.avatarLarge,u?.avatarThumb,u?.profilePicture];
+ const avatar=photos.flatMap(p=>p?.urlList||[]).find(url=>url.startsWith('https://'));
+ return {type:'join',id:msg.common?.msgId||randomUUID(),userId:String(u.id||msg.userId||name),name,avatar};
 }
 
 export function followEvent(message){
@@ -37,15 +39,19 @@ export function followEvent(message){
  return {type:'follow',id:message.common?.msgId||randomUUID(),userId:String(u.id||name),name,avatar};
 }
 
-export async function* events(){
- const handle=process.env.TIKTOK_LIVE_USERNAME;
+export async function* events(opts={}){
+ const handle=String(opts.username||process.env.TIKTOK_LIVE_USERNAME||'').trim().replace(/^@/,'');
+ const signal=opts.signal;
  if(!handle)throw Error('Falta el usuario de TikTok');
  let delay=15000;
- while(true){
+ const aborted=()=>Boolean(signal?.aborted);
+ while(!aborted()){
   const since=Date.now();
   const client=new TikTokLiveConnection(handle,{processInitialData:false});
   const bus=new EventEmitter();
   const stream=on(bus,'item');
+  const onAbort=()=>{bus.emit('item',{type:'sessionEnd',_abort:true}); try{client.disconnect();}catch{}};
+  if(signal)signal.addEventListener('abort',onAbort,{once:true});
   client.on(ControlEvent.ERROR,()=>{}); // connect() reports connection errors; disconnect ends this iteration.
   client.on(ControlEvent.DISCONNECTED,()=>bus.emit('item',{type:'sessionEnd'}));
   client.on(WebcastEvent.STREAM_END,()=>bus.emit('item',{type:'sessionEnd'}));
@@ -56,15 +62,22 @@ export async function* events(){
    const state=await client.connect();
    delay=15000;
    yield {type:'sessionStart',roomId:state.roomId};
-   for await(const [event] of stream){yield event;if(event.type==='sessionEnd')break;}
+   for await(const [event] of stream){
+    if(event?._abort || aborted())break;
+    yield event;
+    if(event.type==='sessionEnd')break;
+   }
   }catch(err){
+   if(aborted())break;
    const offline=err instanceof UserOfflineError;
    delay=offline?30000:Math.min(delay*2,180000);
    const cause=offline?'Fuera de LIVE':('Conexión pendiente ('+err.constructor.name+')');
    yield {type:'status',message:cause+' · @'+handle+' · reintento en '+delay/1000+' s'};
   }finally{
+   if(signal)signal.removeEventListener('abort',onAbort);
    await stream.return(); try{await client.disconnect();}catch{} client.removeAllListeners();
   }
-  await pause(delay);
+  if(aborted())break;
+  await pause(delay,null,{signal}).catch(()=>{});
  }
 }

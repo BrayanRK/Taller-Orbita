@@ -26,6 +26,7 @@ try{
 }catch(e){
  if(e.code!=='ENOENT')throw e;
 }
+let activeTikTokUsername=String(settings.tiktokUsername||process.env.TIKTOK_LIVE_USERNAME||'').trim().replace(/^@/,'');
 
 const defaultWorld={fianza:100,portraits:0,mood:'esperanzado',scene:settings.scene||'taller',witnesses:[]};
 let world=structuredClone(defaultWorld);
@@ -56,12 +57,12 @@ async function saveWorld(){
  }catch{}finally{writingWorld=false;}
 }
 
-const firstFollow=await openFollowHistory(new URL('live/greeted.ids',root),process.env.TIKTOK_LIVE_USERNAME||'');
+let firstFollow=await openFollowHistory(new URL('live/greeted.ids',root),activeTikTokUsername);
 const session=new LiveSession();
 const clients=new Set();
 const viewers=new Set();
 let activity=0;
-let connection='Sin integración LIVE autorizada';
+let connection=process.env.ORBITA_PROVIDER_MODULE?'Buscando el LIVE de @'+activeTikTokUsername:'Sin integración LIVE autorizada';
 let generation=randomUUID(),firstComment;
 let lastActivityAt=Date.now();
 let lastGiftAt=0;
@@ -236,7 +237,7 @@ async function dispatch(){
     }else{
      phrase=fallbackReaction(job);
     }
-   }else if(job.type==='welcome' && !customTemplate){
+   }else if((job.type==='welcome' || job.type==='join') && !customTemplate){
     phrase=welcomeLine(job.name);
    }
    if(session.memory!==memory)continue;
@@ -248,25 +249,74 @@ async function dispatch(){
    }
    if(session.memory!==memory)continue;
    if(!viewers.size){session.enqueue(job);break;}
-   if(job.type==='follow' || job.type==='gift')lastPortraitAt=Date.now();
+   if(job.type==='follow' || job.type==='gift' || job.type==='join' || job.type==='welcome')lastPortraitAt=Date.now();
    witnessSeq++;
    for(const v of viewers)v.write('event: portrait\ndata: '+JSON.stringify({type:job.type,name:job.name,avatar:job.avatar,priority:job.priority,dance:job.dance,audio:job.audio,phrase,cmd:job.cmd||null,comment:job.comment||'',gift:job.type==='gift'?job.gift:'',witness:witnessSeq})+'\n\n');
   }
  }finally{draining=false;}
 }
 
-async function runProvider(){
- if(!process.env.ORBITA_PROVIDER_MODULE)return;
- connection='Buscando el LIVE de @'+process.env.TIKTOK_LIVE_USERNAME;
+let providerAbort;
+let providerRun=0;
+
+async function restartProvider(username){
+ const handle=String(username||'').trim().replace(/^@/,'');
+ const run=++providerRun;
+ if(providerAbort)providerAbort.abort();
+ let nextFirstFollow;
+ try{
+  nextFirstFollow=await openFollowHistory(new URL('live/greeted.ids',root),handle);
+ }catch(e){
+  if(run!==providerRun)return;
+  console.error('No se pudo abrir historial de follows',e?.message||e);
+  connection='Error abriendo historial de follows';
+  for(const c of clients)emit(c);
+  return;
+ }
+ if(run!==providerRun)return;
+ activeTikTokUsername=handle;
+ settings.tiktokUsername=handle;
+ firstFollow=nextFirstFollow;
+ session.startRoom(null);
+ firstComment=undefined;
+ generation=randomUUID();
+ if(!process.env.ORBITA_PROVIDER_MODULE){
+  connection='Sin integración LIVE autorizada';
+  for(const c of clients)emit(c);
+  return;
+ }
+ if(!handle){
+  connection='Falta el usuario de TikTok';
+  for(const c of clients)emit(c);
+  return;
+ }
+ connection='Buscando el LIVE de @'+handle;
+ for(const c of clients)emit(c);
+ const abort=new AbortController();
+ providerAbort=abort;
  try{
   const provider=await import(process.env.ORBITA_PROVIDER_MODULE);
-  for await(const event of provider.events()){
+  for await(const event of provider.events({username:handle,signal:abort.signal})){
+   if(run!==providerRun || abort.signal.aborted)break;
    if(event.type==='status'){connection=event.message;}
-   else if(event.type==='sessionStart'){firstComment=await openChatHistory(new URL('live/chat.ids',root),event.roomId);generation=randomUUID();session.startRoom(event.roomId);connection='Sesión abierta por el adaptador';}
+   else if(event.type==='sessionStart'){
+    const nextFirstComment=await openChatHistory(new URL('live/chat.ids',root),event.roomId);
+    if(run!==providerRun || abort.signal.aborted)break;
+    firstComment=nextFirstComment;generation=randomUUID();session.startRoom(event.roomId);connection='Sesión abierta por el adaptador';
+   }
    else if(event.type==='sessionEnd'){session.reset();connection='Sesión finalizada';}
    else if(connection==='Sesión abierta por el adaptador'){
-    if(event.type==='comment' && !await firstComment(event.id))continue;
-    if(event.type==='follow' && !await firstFollow(event.userId))continue;
+    if(event.type==='comment'){
+     if(typeof firstComment!=='function')continue;
+     const ok=await firstComment(event.id);
+     if(run!==providerRun || abort.signal.aborted)break;
+     if(!ok)continue;
+    }
+    if(event.type==='follow'){
+     const ok=await firstFollow(event.userId);
+     if(run!==providerRun || abort.signal.aborted)break;
+     if(!ok)continue;
+    }
     activity++;
     const accepted=session.receive(event,settings);
     if(accepted)applyWorldEvent(event);
@@ -274,10 +324,14 @@ async function runProvider(){
    }
    for(const c of clients)emit(c);
   }
- }catch{console.error('El adaptador LIVE se detuvo');}
- session.reset();connection='Adaptador desconectado';for(const c of clients)emit(c);
+ }catch(e){
+  if(!abort.signal.aborted && run===providerRun){
+   console.error('El adaptador LIVE se detuvo',e?.message||e);
+   session.reset();connection='Adaptador desconectado';for(const c of clients)emit(c);
+  }
+ }
 }
-void runProvider();
+void restartProvider(activeTikTokUsername);
 
 // Periodic mood check & auto-rotation between scenes (never mid-portrait).
 setInterval(()=>{
@@ -421,6 +475,9 @@ const server=http.createServer(async(req,res)=>{
     settings=next;
    }finally{writing=false;}
    if(settings.scene!==prevScene)await changeScene(settings.scene,'panel');
+   if(String(settings.tiktokUsername||'').trim().replace(/^@/,'')!==activeTikTokUsername){
+    void restartProvider(settings.tiktokUsername);
+   }
    for(const c of clients)emit(c);
    res.writeHead(204).end();return;
   }

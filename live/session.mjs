@@ -10,7 +10,9 @@ export const defaults={
  idleMode:'voz', idleSeconds:30, ambientVolume:22, voiceSpeed:120, welcomeMode:'on',
  greeting:'¡Hola, {nombre}! Bienvenido al taller.', thanks:'¡Gracias por {regalo}, {nombre}!',
  music:'campanas', greetingMode:'all', giftRules:[],
- scene:'taller', sceneAutoMinutes:0, sceneOrder:'seq'
+ scene:'taller', sceneAutoMinutes:0, sceneOrder:'seq',
+ tiktokUsername:process.env.TIKTOK_LIVE_USERNAME||'',
+ paintJoins:'off'
 };
 
 export function valid(s){
@@ -23,10 +25,11 @@ export function valid(s){
  ['aurora','estrellas','gradiente'].includes(s.sky) && Number.isInteger(s.motion) && s.motion>=0 && s.motion<=100 &&
  ['drawingSeconds','danceSeconds','largeGiftCoins'].every((k,i)=>Number.isInteger(s[k]) && s[k]>=1 && s[k]<=[60,30,1000000][i]) &&
  ['greeting','thanks'].every(k=>typeof s[k]==='string' && s[k].length<=200) &&
- ['on','off'].includes(s.welcomeMode) && ['all','keyword'].includes(s.greetingMode) &&
+ ['on','off'].includes(s.welcomeMode) && ['on','off'].includes(s.paintJoins||'off') && ['all','keyword'].includes(s.greetingMode) &&
  ['campanas','sintetizador','silencio'].includes(s.music) &&
  SCENE_IDS.includes(s.scene) && Number.isInteger(s.sceneAutoMinutes) && s.sceneAutoMinutes>=0 && s.sceneAutoMinutes<=120 &&
  ['seq','random'].includes(s.sceneOrder) &&
+ typeof s.tiktokUsername==='string' && s.tiktokUsername.length<=32 && /^[a-zA-Z0-9_.]*$/.test(s.tiktokUsername) &&
  Array.isArray(s.giftRules) && s.giftRules.length<=100 &&
  s.giftRules.every(r=>r && typeof r.id==='string' && r.id.length>0 && r.id.length<=100 && Number.isInteger(r.priority) && r.priority>=1 && r.priority<=100 && ['retrato','baile'].includes(r.animation)) &&
  new Set(s.giftRules.map(r=>r.id)).size===s.giftRules.length;
@@ -57,9 +60,13 @@ export class LiveSession{
   this.seen.add(e.id);
   if(e.type==='join'){
    this.entries++;
-   if(s.welcomeMode==='on' && !this.welcomed.has(e.userId)){
+   if(!this.welcomed.has(e.userId) && (s.welcomeMode==='on' || s.paintJoins==='on')){
     this.welcomed.add(e.userId);
-    this.enqueue({type:'welcome',name:e.name,userId:e.userId,priority:-1});
+    if(s.paintJoins==='on'){
+     this.enqueue({type:'join',name:e.name,userId:e.userId,avatar:e.avatar,priority:-1});
+    }else{
+     this.enqueue({type:'welcome',name:e.name,userId:e.userId,priority:-1});
+    }
    }
    return {type:'join',name:e.name,userId:e.userId};
   }

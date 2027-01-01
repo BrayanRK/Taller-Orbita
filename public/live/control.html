@@ -88,6 +88,16 @@ output{display:block;margin-top:10px;min-height:1.2em;font-size:12px;color:var(-
   </div>
 
   <form>
+    <fieldset id="liveBox"><legend>Conexión TikTok LIVE</legend>
+      <div class="row">
+        <label style="flex:1;min-width:220px">Usuario de TikTok (sin @)<input id="tiktokUsername" maxlength="32" placeholder="view1234562" autocomplete="off"></label>
+        <button type="button" id="btnConnectLive">Conectar cuenta</button>
+      </div>
+      <label>Pintar a todos los que entren<select id="paintJoins"><option value="off">Desactivado (solo saludo de voz)</option><option value="on">Activado (retrato al entrar)</option></select></label>
+      <small>Cambia la cuenta y reconecta sin reiniciar el servidor. La cuenta debe estar en vivo. "Pintar al entrar" usa el avatar visible en el chat cuando exista y comparte la dedupe de bienvenida (una vez por usuario/sesión).</small>
+      <output id="liveStatus" aria-live="polite"></output>
+    </fieldset>
+
     <fieldset id="sim"><legend>Simulador en vivo</legend>
       <div class="grid">
         <label>Nombre del espectador<input id="simName" value="Valeria" maxlength="48"></label>
@@ -261,6 +271,7 @@ function showState(s){
 showState(state);
 const keys=Object.keys(state.settings).filter(k=>k!=='giftRules');
 for(const k of keys)if(by(k))by(k).value=state.settings[k];
+if(by('tiktokUsername'))by('tiktokUsername').value=state.settings.tiktokUsername||'';
 by('voiceSpeedVal').textContent=((state.settings.voiceSpeed||120)/100).toFixed(2)+'x';
 state.settings.giftRules.forEach(rule);
 by('add').onclick=()=>rule();
@@ -282,6 +293,17 @@ by('design').oninput=e=>{
  const el=e.target;if(!el.id)return;
  if(el.id==='voiceSpeed')by('voiceSpeedVal').textContent=(el.valueAsNumber/100).toFixed(2)+'x';
  pending.set(el.id,el.type==='range'?el.valueAsNumber:el.value);schedule();
+};
+
+by('btnConnectLive').onclick=async()=>{
+ const tiktokUsername=by('tiktokUsername').value.trim().replace(/^@/,'');
+ by('liveStatus').textContent=tiktokUsername?'Conectando con @'+tiktokUsername+'...':'Quitando cuenta...';
+ try{
+  const r=await fetch('/settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({tiktokUsername})});
+  if(!r.ok)throw Error();
+  showState(await(await fetch('/state')).json());
+  by('liveStatus').textContent=tiktokUsername?'Cuenta activa: @'+tiktokUsername:'Cuenta eliminada.';uiSfx('ok');flash(by('liveStatus'));
+ }catch{by('liveStatus').textContent='No se pudo cambiar la cuenta.';uiSfx('error');}
 };
 
 by('btnSceneNow').onclick=async()=>{
