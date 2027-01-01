@@ -17,12 +17,8 @@ camera.lookAt(0,.1,0);
 const mobile=new URLSearchParams(location.search).has('movil');
 
 function createRenderer(){
- const attempts=mobile?[
-  ()=>new T.WebGLRenderer({antialias:false,precision:'mediump',powerPreference:'default'}),
-  ()=>new T.WebGLRenderer({antialias:false,precision:'mediump',failIfMajorPerformanceCaveat:false}),
-  ()=>new T.WebGL1Renderer({antialias:false,precision:'mediump',failIfMajorPerformanceCaveat:false})
- ]:[
-  ()=>new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}),
+ const attempts=[
+  ()=>new T.WebGLRenderer({antialias:true,powerPreference:mobile?'default':'high-performance'}),
   ()=>new T.WebGLRenderer({antialias:false,powerPreference:'default'}),
   ()=>new T.WebGLRenderer({antialias:false,failIfMajorPerformanceCaveat:false}),
   ()=>new T.WebGL1Renderer({antialias:false,failIfMajorPerformanceCaveat:false})
@@ -41,7 +37,7 @@ if(!renderer){
  }
  throw Error('No se pudo crear ningún contexto WebGL');
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.6));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.06;
 let contextLost=false,contextLostTimer=null;

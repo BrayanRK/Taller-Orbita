@@ -16,8 +16,8 @@ function stars(c,x,y,r){
 }
 
 export function starryNight(compact=false){
- const size=compact?512:1280;
- const density=compact?.16:1;
+ const size=compact?768:1280;
+ const density=compact?.4:1;
  return canvasMap(size,size,c=>{
   c.scale(size/1280,size/1280);
   let seed=52;
