@@ -2,7 +2,7 @@ import * as T from '/three.js';
 import {group,solid,block,patch,tuft,canvasMap,decal} from './facets.js';
 
 const fur=0xf45a12, copper=0xd23a09, ivory=0xfff1d9, skin=0xffb27a;
-const blue=0x234965, denim=0x315976, brass=0xe99617, boot=0x552f27;
+const blue=0x254864, denim=0x315976, brass=0xe99617, boot=0x552f27;
 const sides=[-1,1];
 
 // The facial features are individually articulated on the front bevel of the head.
@@ -28,13 +28,13 @@ function drawEye(c){
 }
 
 function face(head){
- block(head,skin,0,0,0,1.24,1.06,.98,.085);
+ block(head,skin,0,0,0,1.24,1.06,.98,.075);
  const eyes=[],brows=[];
  for(const s of sides){
   const eye=decal(head,canvasMap(176,170,drawEye),s*.255,-.054,.501,.418,.40);
   eye.scale.x=s;eyes.push(eye);
   const brow=group(head,s*.26,.153,.506);
-  patch(brow,0x542114,[[-.142,-.018],[-.028,.038],[.083,.032],[.141,.006],[.028,.01],[-.14,-.045]].map(([x,y])=>[s*x,y]),0);
+  patch(brow,0x4a220e,[[-.142,-.018],[-.028,.038],[.083,.032],[.141,.006],[.028,.01],[-.14,-.045]].map(([x,y])=>[s*x,y]),0);
   brows.push(brow);
   for(const points of [
    [[.28,-.242],[.494,-.204],[.488,-.268]],
@@ -86,8 +86,8 @@ function splat(parent,x,y,z,r,color){
 export function buildFox(artist){
  const torso=group(artist),head=group(torso,0,1.25,0);
  const features=face(head),locks=hair(head);
- const jacket=block(torso,ivory,0,.32,0,.73,.653,.55,.064);
- block(torso,skin,0,.69,.04,.28,.24,.29,.03);
+ const jacket=block(torso,ivory,0,.337,0,.745,.701,.568,.064);
+ block(torso,skin,0,.687,.018,.33,.24,.421,.028);
  const bib=block(torso,blue,0,.166,.275,.64,.498,.093,.022);
  const apron=tuft(artist,blue,[[0,.043,0,.38,.339],[0,-.25,0,.508,.374],[0,-.741,0,.65,.42]],10);
  block(artist,0x193646,0,.002,0,.816,.096,.715,.026);
@@ -97,16 +97,16 @@ export function buildFox(artist){
   strip.rotation.z=-s*.19;strap.push(strip);
   block(torso,brass,s*.214,.383,.33,.14,.118,.04,.01);
   block(torso,blue,s*.214,.383,.355,.092,.066,.012);
-  patch(torso,0xfff6df,[[0,.554],[s*.154,.682],[s*.18,.535],[s*.074,.461]],.31);
+  patch(torso,0xfff6df,[[0,.554],[s*.154,.696],[s*.18,.535],[s*.074,.461]],.316);
   block(artist,denim,s*.328,-.517,.348,.267,.302,.071,.02).rotation.z=-s*.07;
   block(artist,0x49718a,s*.328,-.398,.388,.28,.04,.013).rotation.z=-s*.07;
   block(artist,denim,s*.118,-.016,.401,.183,.094,.057,.017).rotation.z=-s*.32;
   block(artist,denim,s*.065,-.123,.403,.071,.206,.048,.011).rotation.z=s*.21;
-  const leg=group(artist,s*.302,-.75,0);
-  block(leg,0x432e2d,0,-.128,0,.546,.74,.508,.06);
+  const leg=group(artist,s*.316,-.75,0);
+  block(leg,0x432e2d,0,-.128,0,.536,.74,.508,.078);
   block(leg,0x593f35,s*.252,-.163,.05,.063,.31,.354,.02);
   block(leg,boot,0,-.581,.032,.468,.28,.474,.04);
-  block(leg,boot,0,-.733,.109,.561,.282,.723,.053);
+  block(leg,boot,0,-.733,.109,.539,.282,.723,.053);
   block(leg,0x301f24,0,-.875,.109,.584,.098,.742,.024);
   for(const i of sides)block(leg,0xe5ad69,0,-.565,.31,.237,.031,.034).rotation.z=i*.46;
   splat(leg,s*.064,-.295,.259,.068,s>0?0x1556f6:0xfa9d05);

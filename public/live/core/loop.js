@@ -148,8 +148,12 @@ function drawSketch(index){
  texture.needsUpdate=true;
 }
 function idlePaper(advance=false){
- if(advance)sketchIndex=(sketchIndex+1)%6;
- drawSketch(sketchIndex);
+ const study=sceneManager.instance?.study;
+ if(advance)sketchIndex=(sketchIndex+1)%(study?7:6);
+ if(study){
+  study(ctx,sketchIndex);
+  texture.needsUpdate=true;
+ }else drawSketch(sketchIndex%6);
 }
 function drawClue(viewerName,commentText){
  ctx.fillStyle='#fff2d9';ctx.fillRect(0,0,384,440);
@@ -345,6 +349,21 @@ function applySceneVisuals(sceneDef,sceneInst){
    const sp=document.createElement('span');sp.textContent=c;return sp;
   }));
  }
+ const workshop=sceneDef.id==='taller';
+ stage.classList.toggle('workshop',workshop);
+ if(renderer.shadowMap.enabled!==workshop){
+  renderer.shadowMap.enabled=workshop;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  rig.artist.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=o.receiveShadow=workshop;});
+ }
+ if(settings){
+  stage.querySelector('h1').textContent=workshop&&settings.title==='Taller Órbita'?'El taller de Fox':settings.title;
+  stage.querySelector('header p').textContent=workshop&&settings.subtitle==='Residencia artística involuntaria · Fianza activa'?'Pintura en órbita':settings.subtitle;
+ }
+ if(workshop && tagEl?.lastChild)tagEl.lastChild.textContent='En vivo';
+ // Keep the same paper texture and event pipeline in the custom workshop frame.
+ easelGroup.scale.setScalar(sceneInst?.easelScale||1);
+ for(const part of easelGroup.children)if(part!==page)part.visible=!workshop;
  // Easel placement per scene anchor.
  const ea=sceneDef.anchors?.easel;
  if(ea===null){easelGroup.visible=false;}
@@ -367,7 +386,11 @@ const sceneManager=createSceneManager({
   showCaption('');
   if(reason!=='init')camera.zoom=1.14;
   idle.setScene({id:sceneDef.id,routines:sceneInst?.routines||{},lines:sceneDef.lines});
+  const wasWorkshop=stage.classList.contains('workshop');
   applySceneVisuals(sceneDef,sceneInst);
+  if(!drawing && (wasWorkshop||sceneInst?.study)){
+   sketchIndex=0;idlePaper();
+  }
   if(sceneDef.ambient && sceneDef.ambient!==currentAmbientSrc){
    currentAmbientSrc=sceneDef.ambient;
    ambient.src=sceneDef.ambient;
@@ -451,6 +474,10 @@ const targetPosition=new T.Vector3();
 function orbit(slot,t,out){
  const phase=slot*2.399963;
  const angle=t*(.066+.006*(slot%3))+phase;
+ if(sceneManager.current?.id==='taller'){
+  // Keep the orbit in front of the window and clear of the lower chat area.
+  return out.set(2.21*Math.sin(angle),3.13+.47*Math.cos(angle),-.56+.19*Math.cos(angle));
+ }
  const x=.80*Math.sin(angle);
  const y=.78*Math.cos(angle*.83+phase*.48)+.055*Math.sin(angle*2.1);
  out.set(camera.right*x,camera.top*y,-17.5-(slot%3)*1.15);
@@ -680,7 +707,7 @@ renderer.setAnimationLoop(ms=>{
 
  if(drawing){
   const d=drawing,age=t-d.start,p=Math.max(0,Math.min(1,age/d.config.drawingSeconds));
-  const ex=easelPos[0],ey=easelPos[1],ez=easelPos[2];
+  const ex=easelPos[0],ey=easelPos[1],ez=easelPos[2],size=easelGroup.scale.x;
   if(age<=d.config.drawingSeconds){
    ctx.fillStyle='#fff2d9';ctx.fillRect(0,0,384,440);
    const color=p>.45,pass=color?(p-.45)/.55:p/.45,h=Math.max(1,Math.floor(320*pass));
@@ -688,7 +715,7 @@ renderer.setAnimationLoop(ms=>{
    ctx.drawImage(color?d.portrait.color:d.portrait.outline,0,0,320,h,32,32,320,h);texture.needsUpdate=true;
    const stroke=.8*Math.sin(t*14)*(.6+.4*Math.sin(t*2.3));
    const nib=ey+.97-pass*1.65+.03*Math.sin(t*28);
-   rig.tip.set(ex+stroke,nib,ez+.19);
+   rig.tip.set(ex+stroke*size,ey+(nib-ey)*size,ez+(size===1?.19:.115*size));
    rig.head.rotation.y=.24+.04*Math.sin(t*1.8);rig.head.rotation.x=.07+.02*Math.sin(t*2.2);
    rig.browL.rotation.z=-.08+.03*Math.sin(t*3.2);rig.browR.rotation.z=.08-.02*Math.sin(t*3.2);
   }else{
@@ -703,7 +730,7 @@ renderer.setAnimationLoop(ms=>{
    const lift=Math.min(1,a/.65),throwTime=Math.min(1,Math.max(0,a-.65));
    flight.position.set(ex-.75*lift,ey+.2*lift,ez+.18+.25*lift).lerp(orbit(d.slot,t,targetPosition),throwTime);
    flight.position.y+=1.65*Math.sin(Math.PI*throwTime);
-   flight.scale.setScalar(1+(cardScale(d.slot)-1)*throwTime);
+   flight.scale.setScalar(size+(cardScale(d.slot)-size)*throwTime);
    flight.rotation.copy(camera.rotation);
    flight.rotation.z=-.12*lift*(1-throwTime)+.09*Math.sin(t*.28+d.slot)*throwTime;
    flight.rotateY(.16*Math.sin(t*.22+d.slot)*throwTime);
@@ -732,12 +759,21 @@ renderer.setAnimationLoop(ms=>{
  const speaking=Boolean(voice && !voice.paused && !voice.ended);
  const busy=document.hidden || drawing || preparing || waiting.length || (!idle.active && speaking);
  idle.tick(settings,busy,soundReady,rig.tip,camera.top,rig);
+ if(sceneManager.current?.id==='taller' && drawing && !dancing){
+  rig.head.rotation.y=.36+.05*Math.sin(t*2);
+  rig.head.rotation.x=.16-.205*rig.tip.y;
+  rig.head.rotation.z=.043*Math.sin(t*6);
+ }
 
  let targetZoom=1.0;
  const sceneCam=sceneManager.instance?.getCameraTarget?.(idle.current,t);
  if(drawing){
   const age=t-drawing.start;
-  if(age<=drawing.config.drawingSeconds){targetZoom=1.22;camLookTarget.set(.22,.28,0);}
+  if(age<=drawing.config.drawingSeconds){
+   const studio=sceneManager.current?.id==='taller';
+   targetZoom=studio?1.023:1.22;
+   camLookTarget.set(studio?.08:.22,studio?.09:.28,0);
+  }
   else{targetZoom=.96;camLookTarget.set(0,.22,0);}
  }else if(sceneCam){
   targetZoom=sceneCam.zoom??1.0;

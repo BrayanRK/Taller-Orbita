@@ -1,6 +1,6 @@
 # Fox en TikTok LIVE · Plan de remasterización
 
-**Encargo visual en curso.** El usuario eligió la lámina chibi y pidió avanzar directamente en dos pasos de la fase 5. El alcance actual es el personaje 3D compartido del LIVE y solo el escenario del taller. No se modifica el piloto ni los otros seis escenarios. El resto del inventario permanece pendiente.
+**Encargo visual completado.** El usuario eligió la lámina chibi y pidió avanzar directamente en dos pasos de la fase 5. El alcance actual es el personaje 3D compartido del LIVE y solo el escenario del taller. No se modifica el piloto ni los otros seis escenarios. El resto del inventario permanece pendiente.
 
 **Rama local** `fox-live` · **Base del producto** `e949aa6` más cinco cambios locales · **Primer plan** `9b8ecb8` · **Sin push**.
 
@@ -315,7 +315,8 @@ Son dos recorridos independientes y ambos se conservan. Las simulaciones actuale
 
 **Fase 5 · Encargo visual del LIVE**
 
-- [x] Fox 3D en `public/live/core/fox.js`, `facets.js` y `rig.js`. Cabeza, mechón, manos, cola, orejas y pincel articulados. Se conservan el análisis de voz y la interfaz de las rutinas. V01–V02 y V06 se revisaron de forma parcial con una vista breve de `/obs` en Chromium, sin voz externa. No se ejecutó la matriz completa.
-- [ ] Renovar exclusivamente el taller, comprobar encuadre y pintura en OBS y entregar la captura vertical.
+- [x] Fox 3D en `public/live/core/fox.js`, `facets.js` y `rig.js`. Cabeza, mechón, manos, cola, orejas y pincel articulados. Se conservan el análisis de voz y la interfaz de las rutinas. Commit local `6b90277`. Revisión visual parcial de V01 y V02 en Chromium. Queda pendiente V06 con voz real.
+- [x] Taller nocturno en `public/live/scenes/taller.js` y `oleo.js`, con encuadre y composición específicos en `core/loop.js` y `obs.html`. Ajustes de proporciones y luz de Fox. Los otros seis módulos de escenario se mantienen sin cambios.
+- [x] Comprobación breve de S01, P03 y V04. Se revisó en Chromium una entrada de retrato por follow simulado con foto ficticia en una copia aislada y la pantalla del servidor local `http://127.0.0.1:4175/obs` a 1080 × 1920. Captura en `/mnt/data/fox-live/Fox-OBS-1080x1920.png`. Verificación de sintaxis y de diferencias de Git sin errores. Sin prueba de OBS Studio, voz externa, TikTok real ni matriz completa.
 
-**Siguiente paso.** Completar el segundo cambio visual. Mantener sin tocar los cinco cambios locales del usuario.
+**Siguiente paso.** Para ver el resultado, ejecutar `npm run live` y abrir `/obs?scene=taller`. Antes de continuar la remasterización funcional, retomar las pruebas de referencia de la fase 3 desde la base indicada y preservar los cinco cambios del usuario.

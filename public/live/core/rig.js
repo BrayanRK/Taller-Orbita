@@ -110,7 +110,7 @@ export function createRig(T){
 
  function setColors(s){
   // Migrate the two clothing swatches to the apron and its trim.
-  const cloth=s.jacket==='#468e88'?0x234965:s.jacket;
+  const cloth=s.jacket==='#468e88'?0x254864:s.jacket;
   const trim=s.beret==='#8b374a'?0x315976:s.beret;
   for(const part of [fox.bib,fox.apron])part.material.color.set(cloth);
   for(const part of fox.strap)part.material.color.set(trim);
