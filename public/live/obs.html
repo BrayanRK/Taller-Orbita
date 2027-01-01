@@ -150,7 +150,12 @@ header p{
 .workshop .tag{font:700 1.64vw/1 system-ui,sans-serif;background:#111c35d9;border:1px solid #ffc37748;border-radius:2em;padding:1.06vw 1.48vw;letter-spacing:.09em}
 .workshop .dot{background:#ff7546;box-shadow:0 0 .65em #ff7335;border-radius:50%;width:1.1vw;height:1.1vw}
 .workshop #telemetry{color:#ffdb91;border:1px solid #ffc37748;font-size:1.35vw}
-.workshop #viewerCard{top:12%;bottom:auto;left:50%;transform:translateX(-50%);border-radius:1em;padding:1vw 2vw;font:600 2.2vw system-ui,sans-serif}
+.workshop #viewerCard{top:12%;bottom:auto;left:50%;transform:translateX(-50%);border-radius:999px;padding:.75vw 1.6vw;display:inline-flex;align-items:center;gap:.55em;max-width:90vw;font:600 2.2vw/1.2 system-ui,sans-serif}
+.workshop #viewerCard:has(img){padding-left:.85vw}
+.workshop #viewerCard img{width:5vw;height:5vw;flex:none;margin:0;border:2px solid var(--gold);background:#14121b;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.workshop #viewerCard .stamp{flex:none;margin:0;border-radius:.35em}
+.workshop #viewerCard .vtext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workshop #viewerCard.gift img{border-color:#fff8dc}
 .celebration{position:absolute;pointer-events:none;z-index:2;inset:0 0 29%;overflow:hidden}
 .celebration span{position:absolute;top:0;left:0;opacity:0;text-shadow:0 0 .32em currentColor}
 .workshop #viewerCard.gift{background:linear-gradient(110deg,#ffba36,#ffefac,#ffbd4d);box-shadow:0 0 3vw #ffb32c99;border:2px solid #ffefad;font-size:2.7vw}

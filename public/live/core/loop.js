@@ -262,16 +262,19 @@ function showViewer(job){
  }
  viewerCard.classList.toggle('gift',job.type==='gift');
  stamp.textContent=job.type==='gift'?'★ ¡Gracias!':job.cmd==='pintame'?'RETRATO':'TESTIGO #'+(job.witness||witnessCounter);
- viewerCard.append(stamp,' ');
+ viewerCard.append(stamp);
+ const info=document.createElement('span');
+ info.className='vtext';
  const b=document.createElement('b');
  b.textContent='@'+String(job.name).replace(/^@/,'').slice(0,24);
- viewerCard.append(b);
+ info.append(b);
  const detail=job.type==='gift'?(' · '+(job.gift||'regalo'))
   :job.type==='request'?' · en el lienzo'
   :job.type==='follow'?' · follow'
   :job.comment?(': '+String(job.comment).slice(0,34)+(job.comment.length>34?'…':''))
   :' · entró';
- viewerCard.append(document.createTextNode(detail));
+ info.append(document.createTextNode(detail));
+ viewerCard.append(info);
  viewerCard.classList.add('show');
  viewerTimer=setTimeout(()=>viewerCard.classList.remove('show'),5200);
 }
@@ -665,7 +668,7 @@ async function nextJob(){
   else if(job.comment && /\b(jaja+|jeje+|xd+|lol)\b/i.test(job.comment))rig.react('laugh');
 
   if(job.cmd)runChatCommand(job);
-  if(job.avatar || ['request','follow','gift','join'].includes(job.type))await draw(job);
+  if(['request','follow','gift','join'].includes(job.type))await draw(job);
   if(job.phrase && startedIn===generation){
    const sec=job.audio?14/((settings?.voiceSpeed??120)/100):6;
    showCaption(job.phrase,sec);
