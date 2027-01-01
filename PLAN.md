@@ -1,6 +1,6 @@
 # Fox en TikTok LIVE · Plan de remasterización
 
-**Encargo visual completado.** El usuario eligió la lámina chibi y pidió avanzar directamente en dos pasos de la fase 5. El alcance actual es el personaje 3D compartido del LIVE y solo el escenario del taller. No se modifica el piloto ni los otros seis escenarios. El resto del inventario permanece pendiente.
+**Prioridad vigente.** El usuario ha elegido dejar fijo el taller y conservar archivados los otros seis escenarios sin adaptarlos. Quedan sustituidas las tareas de traslado, rotación y adaptación visual de esos seis lugares. Su inventario se mantiene como referencia. Terminar primero la voz y luego las interacciones, un commit local por punto.
 
 **Rama local** `fox-live` · **Base del producto** `e949aa6` más cinco cambios locales · **Primer plan** `9b8ecb8` · **Sin push**.
 
@@ -53,7 +53,7 @@ La propuesta inicial, aplazada al elegir el diseño chibi, consistía en mostrar
 - [ ] **3 · Referencia de pruebas.** Tras la elección, preservar la versión de partida con los cinco cambios locales, preparar datos aislados y ejecutar la columna «Antes» de todas las tablas. Automatizar eventos, reloj, reproducción y capturas repetibles. Registrar los fallos existentes.
 - [ ] **4 · Sesión y eventos.** Mantener conexiones e historiales. Completar fotos de comentarios, regalos reales, rachas y cola de «píntame». Verificar las reglas de prioridad, fianza y memoria de sala.
 - [ ] **5 · Fox y retratos.** Construir desde cero a Fox, el taller, la emisión, la pintura por trazos, los marcos, la presentación ampliada y las galerías. Revisar también el piloto.
-- [ ] **6 · Mundo y rutinas.** Completar los otros seis escenarios, comandos, rotación, humor, animaciones, rutinas e historia de Libertad. Probar pintura y baile en los siete.
+- [ ] **6 · Mundo y rutinas.** Concentrar las acciones en el taller según la lista vigente del final.
 - [ ] **7 · Conversación y sonido.** Integrar personalidad y memoria individual, filtros, locución única, subtítulos, tiempos de silencio, frases y audios originales de Fox.
 - [ ] **8 · Operación.** Completar el panel, sus 30 ajustes, controles nuevos, simulador, piloto y acceso móvil. Probar reconexiones y acciones a mitad de turno.
 - [ ] **9 · Ensayo y entrega local.** Repetir toda la matriz «Después» con eventos simulados. Comparar con la referencia, corregir regresiones, revisar imagen y audio, actualizar documentación y verificar los commits sin push. Separar las comprobaciones reales pendientes de las simuladas.
@@ -319,4 +319,14 @@ Son dos recorridos independientes y ambos se conservan. Las simulaciones actuale
 - [x] Taller nocturno en `public/live/scenes/taller.js` y `oleo.js`, con encuadre y composición específicos en `core/loop.js` y `obs.html`. Ajustes de proporciones y luz de Fox. Los otros seis módulos de escenario se mantienen sin cambios.
 - [x] Comprobación breve de S01, P03 y V04. Se revisó en Chromium una entrada de retrato por follow simulado con foto ficticia en una copia aislada y la pantalla del servidor local `http://127.0.0.1:4175/obs` a 1080 × 1920. Captura en `/mnt/data/fox-live/Fox-OBS-1080x1920.png`. Verificación de sintaxis y de diferencias de Git sin errores. Sin prueba de OBS Studio, voz externa, TikTok real ni matriz completa.
 
-**Siguiente paso.** Para ver el resultado, ejecutar `npm run live` y abrir `/obs?scene=taller`. Antes de continuar la remasterización funcional, retomar las pruebas de referencia de la fase 3 desde la base indicada y preservar los cinco cambios del usuario.
+## Entrega del taller único
+
+- [x] Voz. `live/fox.mjs` reemplaza la personalidad anterior. Edge TTS y FFmpeg con Salomé, 36 grabaciones de taller nuevas y reproductor único. Comprobados los 36 archivos, respuesta con audio Ogg por SSE ante «¿Eres una IA?» y memoria local de dos personas con colores diferentes. No hay clave de Groq en el entorno actual.
+- [ ] Taller fijo y órdenes anteriores dentro del taller.
+- [ ] Inactividad animada, dubstep, reto y sueño.
+- [ ] Seis reacciones del chat.
+- [ ] Taller con vida.
+- [ ] Celebración de regalos.
+- [ ] Pista rotativa.
+
+Siguiente paso · Fijar el taller en servidor, panel y navegador.

@@ -515,6 +515,7 @@ let preparing=false;
 
 document.addEventListener('visibilitychange',()=>idle.interrupt());
 for(const event of ['playing','ended','pause'])voice.addEventListener(event,syncAmbient);
+voice.addEventListener('error',()=>{voice.pause();});
 voice.addEventListener('ended',()=>{clearCaptionTimers();captionTimer=setTimeout(()=>caption?.classList.remove('show'),1300);});
 
 const mobile=new URLSearchParams(location.search).has('movil');
@@ -579,7 +580,7 @@ stream.addEventListener('portrait',e=>{
 
 stream.addEventListener('idle',e=>{
  const d=JSON.parse(e.data);
- if(d?.routine && !drawing && !preparing)idle.trigger(d.routine,true);
+ if(d?.routine && !drawing && !preparing && !waiting.length && (voice.paused || voice.ended))idle.trigger(d.routine,true);
 });
 
 function runChatCommand(job){
@@ -618,7 +619,7 @@ async function nextJob(){
    rig.say(voice,job.phrase);
    await voice.play();
   }
- }catch{console.warn('No se pudo reproducir el avatar o el saludo');}
+ }catch(err){if(err.name==='NotAllowedError')showAudioUnlock();else console.warn('No se pudo reproducir el saludo');}
  finally{preparing=false;}
 }
 

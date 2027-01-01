@@ -144,10 +144,10 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
  function playRoutineVoice(routine){
   const {idx,text}=pickVariant(routine);
   const rate=(settingsRef?.voiceSpeed??120)/100;
-  if(canSpeakRef && settingsRef?.idleMode==='voz'){
+  if(text && canSpeakRef && settingsRef?.idleMode==='voz' && (voice.paused || voice.ended)){
    const list=lines[routine]||fallbackLines[routine]||[];
    const hasVariants=list.length>0;
-   const prefix=sceneId==='taller'?'':sceneId+'-';
+   const prefix=sceneId==='taller'?'fox-':sceneId+'-';
    voice.src='/idle/'+prefix+routine+(hasVariants?'-'+idx:'')+'.ogg';
    voice.defaultPlaybackRate=rate;voice.playbackRate=rate;voice.preservesPitch=true;
    spoke=true;
@@ -236,7 +236,7 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
   }
 
   if(p>=1){
-   const stillSpeaking=spoke && !voice.paused && !voice.ended && (now-started)<dur+5;
+   const stillSpeaking=spoke && !voice.paused && !voice.ended;
    if(!stillSpeaking)finishRoutine();
   }
  }

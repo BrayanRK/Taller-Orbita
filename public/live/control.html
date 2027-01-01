@@ -189,7 +189,7 @@ output{display:block;margin-top:10px;min-height:1.2em;font-size:12px;color:var(-
         <label>Movimiento del cielo<input type="range" min="0" max="100" id="motion"></label>
       </div>
       <label>Volumen de «Tinta en órbita» · 0 para silenciar<input type="range" min="0" max="100" id="ambientVolume"></label>
-      <label>Velocidad de voz de Jorge (<span id="voiceSpeedVal">1.20x</span>)<input type="range" min="70" max="200" step="5" id="voiceSpeed"></label>
+      <label>Velocidad de voz de Fox (<span id="voiceSpeedVal">1.20x</span>)<input type="range" min="70" max="200" step="5" id="voiceSpeed"></label>
       <output id="designStatus" aria-live="polite"></output>
     </fieldset>
 
@@ -201,11 +201,11 @@ output{display:block;margin-top:10px;min-height:1.2em;font-size:12px;color:var(-
     </fieldset>
 
     <fieldset><legend>Cuando el taller está tranquilo</legend>
-      <label>Rutinas de Jorge<select id="idleMode"><option value="voz">Movimiento y voz</option><option value="silencio">Solo movimiento</option><option value="off">Desactivadas</option></select></label>
+      <label>Rutinas de Fox<select id="idleMode"><option value="voz">Movimiento y voz</option><option value="silencio">Solo movimiento</option><option value="off">Desactivadas</option></select></label>
       <label>Segundos de espera<input id="idleSeconds" type="number" min="10" max="600" required></label>
     </fieldset>
 
-    <fieldset><legend>Voz de Jorge</legend>
+    <fieldset><legend>Voz de Fox</legend>
       <label>Saludar al entrar<select id="welcomeMode"><option value="on">Activado</option><option value="off">Desactivado</option></select></label>
       <label>Responder a los comentarios<select id="greetingMode"><option value="all">A todos los que comenten</option><option value="keyword">Solo a fans/regalos (club de fans)</option></select></label>
       <small>Modo “fans/regalos”: responde a quien dio follow, regalo o escribió “quiéreme”. Para club de fans real por regalo, mapea ese regalo en tu adaptador TikTok.</small>
@@ -371,7 +371,7 @@ async function simulate(payload,label){
  }catch{by('simStatus').textContent='Error al simular (¿escena /obs abierta o servidor caído?).';uiSfx('error');}
 }
 by('btnComment').onclick=()=>{
- const text=by('simComment').value.trim()||'¿Por qué estás atrapado ahí?';
+ const text=by('simComment').value.trim()||'¿Qué estás pintando hoy?';
  void simulate({type:'comment',name:by('simName').value,text},'comentario "'+text+'"');
 };
 for(const btn of document.querySelectorAll('[data-cmd]')){

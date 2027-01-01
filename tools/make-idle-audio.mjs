@@ -1,3 +1,4 @@
+import {synthesizeEdgeOgg} from '../live/edge-tts.mjs';
 import {readFile,readdir,writeFile,access} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -17,17 +18,17 @@ async function exists(file){
 
 const jobs=[];
 
-// 1. Base taller lines from idle-lines.json -> <routine>-<idx>.ogg
+// 1. Base taller lines from idle-lines.json -> fox-<routine>-<idx>.ogg
 const baseLines=JSON.parse(await readFile(idleJsonPath,'utf8'));
 for(const [routine,variants] of Object.entries(baseLines)){
  if(!Array.isArray(variants))continue;
  variants.forEach((text,idx)=>{
-  jobs.push({scene:'taller',routine,idx,text,file:path.join(idleDir,`${routine}-${idx}.ogg`)});
+  jobs.push({scene:'taller',routine,idx,text,file:path.join(idleDir,`fox-${routine}-${idx}.ogg`)});
  });
 }
 
 // 2. Scene-specific lines from public/live/scenes/*.js -> <sceneId>-<routine>-<idx>.ogg
-const sceneFiles=(await readdir(scenesDir)).filter(f=>f.endsWith('.js') && !['manager.js','dispose.js','helpers.js','taller.js'].includes(f));
+const sceneFiles=(await readdir(scenesDir)).filter(f=>f.endsWith('.js') && !['manager.js','dispose.js','helpers.js','oleo.js','taller.js'].includes(f));
 for(const file of sceneFiles.sort()){
  const mod=await import(pathToFileURL(path.join(scenesDir,file)).href);
  const def=mod.default;
@@ -71,6 +72,13 @@ for(const job of jobs){
  missing++;
  if(dryRun){
   console.log(`[dry-run] faltante: ${path.relative(rootDir,job.file)} (${job.text.length} chars)`);
+  continue;
+ }
+ if(job.scene==='taller'){
+  try{
+   const audio=await synthesizeEdgeOgg(job.text);
+   await writeFile(job.file,Buffer.from(audio,'base64'));generated++;
+  }catch{console.error('No se pudo grabar '+job.routine+'-'+job.idx);failed++;}
   continue;
  }
  if(!url){

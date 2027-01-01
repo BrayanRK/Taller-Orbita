@@ -1,7 +1,7 @@
 import dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
-import {reply,reactToEvent,welcomeLine,fallbackReaction,detectCommand,detectSceneCommand,sceneAnnouncement,forVoice} from './jorge.mjs';
-import {hasAiProvider} from './groq-pool.mjs';
+import {reply,welcomeLine,detectCommand,detectSceneCommand,sceneAnnouncement,safe} from './fox.mjs';
+import {synthesizeEdgeOgg} from './edge-tts.mjs';
 import {openFollowHistory} from './follow-history.mjs';
 import {openChatHistory} from './chat-history.mjs';
 import {randomUUID} from 'node:crypto';
@@ -152,6 +152,14 @@ async function changeScene(nextId,reason='panel',phrase){
  return true;
 }
 
+function filterEvent(ev){
+ ev.name=safe(ev.name,'Artista')||'Artista';
+ if(ev.handle)ev.handle=safe(ev.handle,'Artista');
+ if(ev.giftName)ev.giftName=safe(ev.giftName,'regalo');
+ if(ev.type==='comment')ev.text=safe(ev.text,'');
+ return ev;
+}
+
 function applyWorldEvent(ev){
  const now=Date.now();
  lastActivityAt=now;
@@ -215,7 +223,7 @@ async function dispatch(){
    const template=job.type==='gift'?settings.thanks:settings.greeting;
    const customTemplate=job.type==='gift'?settings.thanks!==defaults.thanks:settings.greeting!==defaults.greeting;
    const memory=session.memory;
-   let phrase=forVoice(template.replaceAll('{nombre}',()=>String(job.name||'')).replaceAll('{regalo}',()=>String(job.gift||'')));
+   let phrase=safe(template.replaceAll('{nombre}',()=>String(job.name||'')).replaceAll('{regalo}',()=>String(job.gift||'')));
    if(job.comment){
     job.cmd=detectCommand(job.comment);
     const wantedScene=detectSceneCommand(job.comment);
@@ -228,20 +236,18 @@ async function dispatch(){
     }else if(job.cmd==='puerta' && world.scene==='taller'){
      void changeScene('esclusa','historia');
     }
-    if(hasAiProvider()){
-     try{phrase=await reply(job,memory,world);}catch{console.warn('Groq no disponible: usando saludo configurado');}
-    }
+    phrase=await reply(job,memory,world);
    }else if((job.type==='follow' || job.type==='gift') && !customTemplate){
-    if(hasAiProvider()){
-     try{phrase=await reactToEvent(job,memory,world);}catch{phrase=fallbackReaction(job);}
-    }else{
-     phrase=fallbackReaction(job);
-    }
-   }else if((job.type==='welcome' || job.type==='join') && !customTemplate){
+    phrase=await reply(job,memory,world);
+   }else if(!customTemplate){
     phrase=welcomeLine(job.name);
    }
+   phrase=safe(phrase,'¿Qué pintamos hoy?')||'¿Qué pintamos hoy?';
    if(session.memory!==memory)continue;
-   if(phrase && process.env.LOQUENDO_LIVE_URL){
+   if(phrase && (process.env.ORBITA_VOICE || !process.env.LOQUENDO_LIVE_URL)){
+    try{job.audio=await synthesizeEdgeOgg(phrase);}
+    catch{console.warn('Edge TTS no disponible: mostrando texto sin voz');}
+   }else if(phrase && process.env.LOQUENDO_LIVE_URL){
     try{
      const r=await fetch(process.env.LOQUENDO_LIVE_URL,{method:'POST',headers:{'Content-Type':'application/json','x-api-key':process.env.LOQUENDO_LIVE_API_KEY},body:JSON.stringify({text:phrase,format:'ogg'}),signal:AbortSignal.timeout(8000)});
      if(r.ok){const voice=await r.json();job.audio=voice.audioBase64;}
@@ -318,7 +324,7 @@ async function restartProvider(username){
      if(!ok)continue;
     }
     activity++;
-    const accepted=session.receive(event,settings);
+    const accepted=session.receive(filterEvent(event),settings);
     if(accepted)applyWorldEvent(event);
     void dispatch();
    }
@@ -450,7 +456,7 @@ const server=http.createServer(async(req,res)=>{
    }
    const before=session.queue.length;
    activity++;
-   const accepted=session.receive(item,settings);
+   const accepted=session.receive(filterEvent(item),settings);
    if(accepted)applyWorldEvent(item);
    for(const c of clients)emit(c);
    void dispatch();
