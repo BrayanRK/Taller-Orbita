@@ -322,13 +322,34 @@ function sfx(kind){
 }
 rig.sfx=sfx;
 
+const dubstep=new Audio('/fox-dubstep.ogg');
+const sketch=paper.cloneNode();
+let sketching=false;
 const idle=idleDirector(rig.troupe,voice,{
  head:rig.head,
  sfx,
  onSpeak:(audioEl,text)=>rig.say(audioEl,text),
  onCaption:showCaption,
- onDoodle:()=>idlePaper(true),
- onIdleEnd:()=>sceneManager.instance?.onIdleEnd?.(),
+ onDance(){
+  dubstep.currentTime=0;dubstep.volume=.36;
+  dubstep.play().catch(()=>showAudioUnlock());
+ },
+ onSketch(p){
+  if(!sketching){
+   sketching=true;
+   sketchIndex=(sketchIndex+1)%7;
+   sceneManager.instance.study(sketch.getContext('2d'),sketchIndex);
+   ctx.fillStyle='#ffedc9';ctx.fillRect(0,0,384,440);
+  }
+  const h=Math.max(1,Math.min(440,Math.ceil((p-.05)/.86*440)));
+  ctx.drawImage(sketch,0,0,384,h,0,0,384,h);
+  texture.needsUpdate=true;
+ },
+ onIdleEnd(){
+  dubstep.pause();
+  if(sketching){sketching=false;idlePaper();}
+  sceneManager.instance?.onIdleEnd?.();
+ },
  onAudioBlocked:()=>showAudioUnlock()
 });
 
@@ -407,7 +428,7 @@ void sceneManager.go('taller',{instant:true,reason:'init'});
 const stream=new EventSource('/stream');
 stream.addEventListener('state',e=>{
  const state=JSON.parse(e.data);
- if(activity!==state.activity || generation!==state.generation)idle.interrupt();
+ if(activity!==state.activity || generation!==state.generation)idle.activity();
  activity=state.activity;
  if(generation && state.generation!==generation){
   waiting.length=0;voice.pause();showCaption('');
@@ -669,10 +690,10 @@ renderer.setAnimationLoop(ms=>{
  rig.tip.set(easelPos[0]-1.07,easelPos[1]-.31,easelPos[2]+.3);
 
  const dancing=Boolean(drawing && (t-drawing.start)>drawing.config.drawingSeconds+1.65 && drawing.job.dance);
- rig.update(t,dt,{drawing:Boolean(drawing),idleActive:idle.active,dancing});
+ rig.update(t,dt,{drawing:Boolean(drawing)||idle.current==='pincel',idleActive:idle.active,dancing});
 
  // Disco lights during dance moment.
- if(dancing){
+ if(dancing || idle.current==='baila'){
   const beat=Math.floor(t*8);
   const pulse=.5+.5*Math.sin(t*8);
   const colors=[0xff4fd8,0x5ee0ff,0xffe06b,0x7dff7a,0xff7a5c,0xb48cff];
@@ -746,6 +767,7 @@ renderer.setAnimationLoop(ms=>{
  }
 
  const speaking=Boolean(voice && !voice.paused && !voice.ended);
+ if(!dubstep.paused)dubstep.volume=settings.music==='silencio'?0:speaking?.08:.36;
  const busy=document.hidden || drawing || preparing || waiting.length || (!idle.active && speaking);
  idle.tick(settings,busy,soundReady,rig.tip,camera.top,rig);
  if(sceneManager.current?.id==='taller' && drawing && !dancing){

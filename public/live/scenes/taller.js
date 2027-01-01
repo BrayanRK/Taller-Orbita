@@ -256,7 +256,53 @@ export default {
   for(let i=0;i<26;i++)dust.push(glow(root,Math.sin(i*21)*2.86,0,.254+i%3*.21,.035+.044*(i%4)/4,0xffcb55,.8));
 
   let lampOn=true,gravity=0,doorPulse=0,radioPulse=0,knocks=0,taps=0,rate=1;
+  // Three stacked rows, each with its own pivot and coloured tiles.
+  const cube=group(root,-1.065,.135,1.47);
+  cube.visible=false;
+  const rows=[-1,0,1].map(y=>{
+   const row=group(cube,0,y*.212,0);
+   block(row,0x101731,0,0,0,.64,.21,.64,.012);
+   const colors=[0xff3322,0x007bed,0xffbd00,0x13b269,0xf9f5dc,0xff6811];
+   for(let f=0;f<4;f++){
+    const face=group(row);face.rotation.y=f*tau/4;
+    for(let i=-1;i<=1;i++)block(face,colors[(f+i+y*2+6)%6],i*.212,0,.323,.185,.185,.018,.006);
+   }
+   if(y===1)for(let k=0;k<9;k++)block(row,colors[k%6],(k%3-1)*.212,.11,(Math.floor(k/3)-1)*.212,.185,.018,.185);
+   return row;
+  });
   const routines={
+   cubo(p,arc,r){
+    cube.visible=true;r.brush.visible=false;
+    cube.scale.setScalar(Math.min(1,arc*4));
+    cube.rotation.set(.28+.12*Math.sin(p*19),.46+.35*Math.sin(p*10),.12*Math.sin(p*13));
+    rows.forEach((row,i)=>row.rotation.y=(i===1?-1:1)*tau/4*r.smoothstep(.1+i*.23,.29+i*.23,p));
+    r.head.rotation.set(.37*arc,.12*Math.sin(p*16),.08*Math.cos(p*14));
+    r.left.rotation.set(-1.1,.04,0);
+    r.tip.set(-.37,1,.56+.8*arc);
+   },
+   baila(p,arc,r){
+    const beat=p*32*Math.PI,swing=Math.sin(beat);
+    r.troupe.position.set(.21*swing,.32*Math.abs(swing),.12*arc);
+    r.artist.rotation.y=.5*swing;
+    r.torso.rotation.z=.17*swing;r.head.rotation.z=-.23*swing;
+    r.left.rotation.z=-1.4+.85*Math.cos(beat);
+    r.tip.set(.13+.27*swing,1.31+.46*Math.cos(beat),1.12);
+   },
+   cola(p,arc,r){
+    const angle=-2*tau*r.smoothstep(.07,.93,p);
+    r.artist.rotation.y=angle;
+    r.troupe.position.set(.24*(Math.cos(angle)-1),.19*Math.abs(Math.sin(angle*2)),.34*Math.sin(angle));
+    r.head.rotation.set(.27*arc,-.74*arc,.11*arc);
+    r.tail.rotation.y=.75*arc;r.tail.rotation.z=-.51*arc;
+    r.tip.set(.79,1.1,.48).applyEuler(r.artist.rotation).add(r.artist.position);
+   },
+   mirar(p,arc,r){
+    const lean=r.smoothstep(0,.3,p)*(1-r.smoothstep(.72,1,p));
+    r.troupe.position.set(-.26*lean,.09*arc,-.78*lean);
+    r.artist.rotation.y=-1.71*lean;
+    r.head.rotation.set(-.38*lean,-.56*lean,.14*Math.sin(p*10));
+    r.tip.set(.93,1,.54).applyEuler(r.artist.rotation).add(r.artist.position);
+   },
    puerta(p,arc,r){
     const amount=Math.min(3,Math.max(0,Math.floor((p-.2)/.118)+1));
     if(amount>knocks){knocks=amount;doorPulse=1;r.sfx('knock');}
@@ -306,7 +352,10 @@ export default {
     if(cmd!=='luz')return false;
     lampOn=!lampOn;ctx.sfx('radio');return true;
    },
-   onIdleEnd(){knocks=taps=0;door.rotation.z=0;antenna.rotation.z=-.33;},
+   onIdleEnd(){
+    cube.visible=false;rig.brush.visible=true;
+    rig.left.rotation.set(-.31,0,-.48);rig.artist.rotation.y=.065;
+    knocks=taps=0;door.rotation.z=0;antenna.rotation.z=-.33;},
    getCameraTarget(id){
     if(id==='puerta')return {zoom:1.055,look:[-.181,0,0]};
     if(id==='radio')return {zoom:1.05,look:[.24,.07,0]};
