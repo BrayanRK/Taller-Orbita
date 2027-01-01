@@ -14,8 +14,14 @@ const camera=new T.OrthographicCamera(-3,3,5,-5,.1,50);
 camera.position.set(0,2,11);
 camera.lookAt(0,.1,0);
 
+const mobile=new URLSearchParams(location.search).has('movil');
+
 function createRenderer(){
- const attempts=[
+ const attempts=mobile?[
+  ()=>new T.WebGLRenderer({antialias:false,powerPreference:'default'}),
+  ()=>new T.WebGLRenderer({antialias:false,failIfMajorPerformanceCaveat:false}),
+  ()=>new T.WebGL1Renderer({antialias:false,failIfMajorPerformanceCaveat:false})
+ ]:[
   ()=>new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}),
   ()=>new T.WebGLRenderer({antialias:false,powerPreference:'default'}),
   ()=>new T.WebGLRenderer({antialias:false,failIfMajorPerformanceCaveat:false}),
@@ -35,10 +41,36 @@ if(!renderer){
  }
  throw Error('No se pudo crear ningún contexto WebGL');
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.15:1.6));
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.06;
-renderer.domElement.addEventListener('webglcontextlost',e=>e.preventDefault(),false);
+let contextLostTimer=null;
+renderer.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ renderer.domElement.style.opacity='0';
+ if(caption){
+  caption.textContent='Reconectando gráficos 3D...';
+  caption.classList.add('show');
+ }
+ clearTimeout(contextLostTimer);
+ contextLostTimer=setTimeout(()=>{
+  const now=Date.now();
+  let last=0;
+  try{last=Number(sessionStorage.getItem('fox-gl-reload')||0);}catch{}
+  if(now-last>15000){
+   try{sessionStorage.setItem('fox-gl-reload',String(now));}catch{}
+   location.reload();
+  }else if(caption){
+   caption.textContent='El navegador cerró los gráficos 3D. Cierra otras pestañas y recarga.';
+   caption.classList.add('show');
+  }
+ },1800);
+},false);
+renderer.domElement.addEventListener('webglcontextrestored',()=>{
+ clearTimeout(contextLostTimer);
+ renderer.domElement.style.opacity='1';
+ caption?.classList.remove('show');
+},false);
 addEventListener('pagehide',e=>{if(!e.persisted){try{renderer.dispose();renderer.forceContextLoss();}catch{}}},{once:true});
 stage.prepend(renderer.domElement);
 scene.background=new T.Color(0x44354b);
@@ -430,7 +462,7 @@ function applySceneVisuals(sceneDef,sceneInst){
  stage.classList.toggle('workshop',workshop);
  if(renderer.shadowMap.enabled!==workshop){
   renderer.shadowMap.enabled=workshop;
-  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.type=mobile?T.PCFShadowMap:T.PCFSoftShadowMap;
   rig.artist.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=o.receiveShadow=workshop;});
  }
  if(settings){
@@ -600,7 +632,6 @@ for(const event of ['playing','ended','pause'])voice.addEventListener(event,sync
 voice.addEventListener('error',()=>{voice.pause();});
 voice.addEventListener('ended',()=>{clearCaptionTimers();captionTimer=setTimeout(()=>caption?.classList.remove('show'),1300);});
 
-const mobile=new URLSearchParams(location.search).has('movil');
 let soundReady=!mobile;
 let audioUnlockBtn=null;
 function showAudioUnlock(){

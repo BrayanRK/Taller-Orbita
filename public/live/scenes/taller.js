@@ -16,7 +16,8 @@ export default {
   const key=new T.DirectionalLight(0xffcb86,2.16);
   key.position.set(3.42,5.61,4.5);
   key.castShadow=true;
-  key.shadow.mapSize.set(1024,1024);
+  const shadowSize=new URLSearchParams(location.search).has('movil')?512:1024;
+  key.shadow.mapSize.set(shadowSize,shadowSize);
   Object.assign(key.shadow.camera,{left:-4,right:4,bottom:-4,top:4,near:.2,far:16});
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.bias=-.00037;
