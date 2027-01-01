@@ -347,7 +347,9 @@ const server=http.createServer(async(req,res)=>{
      if(info.isFile()){
       const data=await readFile(filePath);
       const ext=path.extname(filePath).toLowerCase();
-      res.writeHead(200,{'Content-Type':MIME_TYPES[ext]||'application/octet-stream'}).end(data);
+      const headers={'Content-Type':MIME_TYPES[ext]||'application/octet-stream'};
+      if(pathname!=='/three.js' && ['.html','.js','.mjs','.css','.json','.webmanifest'].includes(ext))headers['Cache-Control']='no-store';
+      res.writeHead(200,headers).end(data);
       return;
      }
     }catch{}
