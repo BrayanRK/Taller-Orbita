@@ -90,6 +90,7 @@ const MIME_TYPES={
 const ALIAS_FILES=new Map([
  ['/obs',path.join(livePublicDir,'obs.html')],
  ['/control',path.join(livePublicDir,'control.html')],
+ ['/animaciones',path.join(livePublicDir,'animaciones.html')],
  ['/artist-live.js',path.join(livePublicDir,'artist.js')],
  ['/three.js',vendorThreePath],
  ['/favicon.ico',path.join(livePublicDir,'orbita-192.png')]

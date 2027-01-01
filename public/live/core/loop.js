@@ -431,6 +431,12 @@ const idle=idleDirector(rig.troupe,voice,{
   drawFn(ctx);
   texture.needsUpdate=true;
  },
+ onSleep(){
+  rig.playAnim('dormir',{hold:true});
+ },
+ onWake(){
+  rig.playAnim('despertar');
+ },
  onSketch(p){
   if(!sketching){
    sketching=true;
@@ -800,7 +806,10 @@ renderer.setAnimationLoop(ms=>{
  rig.tip.set(easelPos[0]-1.07,easelPos[1]-.31,easelPos[2]+.3);
 
  const dancing=Boolean(drawing && (t-drawing.start)>drawing.config.drawingSeconds+1.65 && drawing.job.dance);
- rig.update(t,dt,{drawing:Boolean(drawing)||idle.current==='pincel',idleActive:idle.active,dancing});
+ const activeDrawing=Boolean(drawing && (t-drawing.start)<=drawing.config.drawingSeconds);
+ const paintProgress=activeDrawing?Math.max(0,Math.min(1,(t-drawing.start)/drawing.config.drawingSeconds)):null;
+ const idleMotion=idle.active && idle.current!=='siesta';
+ rig.update(t,dt,{drawing:activeDrawing||idle.current==='pincel',idleActive:idleMotion,dancing,paintProgress});
 
  // Disco lights during dance moment.
  if(dancing || idle.current==='baila'){
@@ -836,11 +845,8 @@ renderer.setAnimationLoop(ms=>{
    const stroke=.8*Math.sin(t*14)*(.6+.4*Math.sin(t*2.3));
    const nib=ey+.97-pass*1.65+.03*Math.sin(t*28);
    rig.tip.set(ex+stroke*size,ey+(nib-ey)*size,ez+(size===1?.19:.115*size));
-   rig.head.rotation.y=.24+.04*Math.sin(t*1.8);rig.head.rotation.x=.07+.02*Math.sin(t*2.2);
-   rig.browL.rotation.z=-.08+.03*Math.sin(t*3.2);rig.browR.rotation.z=.08-.02*Math.sin(t*3.2);
   }else{
    const a=age-d.config.drawingSeconds;
-   rig.head.rotation.y=0;rig.head.rotation.x=0;
    if(!d.framed && !flight.visible){
     ctx.drawImage(d.portrait.color,32,32);
     if(d.job.type==='gift'){
@@ -888,11 +894,6 @@ renderer.setAnimationLoop(ms=>{
  if(!dubstep.paused)dubstep.volume=settings.music==='silencio'?0:speaking?.08:.36;
  const busy=document.hidden || drawing || preparing || waiting.length || (!idle.active && speaking);
  idle.tick(settings,busy,soundReady,rig.tip,camera.top,rig);
- if(sceneManager.current?.id==='taller' && drawing && !dancing){
-  rig.head.rotation.y=.36+.05*Math.sin(t*2);
-  rig.head.rotation.x=.16-.205*rig.tip.y;
-  rig.head.rotation.z=.043*Math.sin(t*6);
- }
 
  let targetZoom=1.0;
  const sceneCam=sceneManager.instance?.getCameraTarget?.(idle.current,t);

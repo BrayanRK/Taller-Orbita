@@ -91,21 +91,23 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
  }
 
  function interrupt(hard=false){
+  const wasSleeping=current==='siesta';
   afkReq++;
   quietSince=clock();
   nextPause=pickPause(15,40);
-  if(current){
+  if(current && !wasSleeping){
    const from={};
    capturePose(from);
    blend={from,to:{gx:0,gy:0,gz:0,grx:0,gry:0,grz:0,gs:1,hx:0,hy:0,hz:0,tx:0,ty:0,tz:0},start:clock(),dur:hard?.18:.26,kind:'interrupt'};
   }
   if(spoke){voice.pause();if(hooks.onCaption)hooks.onCaption('');}
   spoke=false;forced=false;silentTurn=false;current='';marks.clear();
-  if(hard){
+  if(hard && !wasSleeping){
    group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.setScalar(1);
    if(hooks.head)hooks.head.rotation.set(0,0,0);
    blend=null;
   }
+  if(wasSleeping && hooks.onWake)hooks.onWake();
   if(hooks.onIdleEnd)hooks.onIdleEnd();
  }
 
@@ -245,8 +247,8 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
    // Deliberate quiet gestures (~28% silent turns) so Fox does not talk nonstop.
    silentTurn=milestone<3 && Math.random()<.28;
    current=milestone===3?'siesta':pickRoutine();
-  }else if(current==='siesta' && !forced && now-started>2){
-   for(const eye of rig.eyes)eye.scale.y=.055;
+  }else if(current==='siesta' && !forced){
+   once('sleep',true,()=>{hooks.onSleep?.();});
   }
   once('start',true,()=>{
    previous=current;started=now;blend=null;
@@ -265,7 +267,9 @@ export function idleDirector(group,voice,hooks={},clock=()=>performance.now()/10
   const baseTipX=tip.x,baseTipY=tip.y,baseTipZ=tip.z;
 
   if(current==='pincel')hooks.onSketch?.(p);
-  if(typeof sceneRoutines[current]==='function'){
+  if(current==='siesta' && !forced){
+   // Tanda 1 dormir animation handles sleeping posture cleanly via rig.
+  }else if(typeof sceneRoutines[current]==='function'){
    const r=rig||{troupe:group,head,tip};
    sceneRoutines[current](p,wave(pi*p),Object.assign({easeOutCubic,easeInOutCubic,pulse,envelope,smoothstep,amp,mood,dt:1/60,onAwful:hooks.onAwful},r));
   }else{

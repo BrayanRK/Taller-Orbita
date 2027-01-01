@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/orbita-192.png">
+<title>Fox · Prueba de Animaciones (Tanda 1)</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0a1126;color:#f4ebd9;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+.layout{display:grid;grid-template-columns:1fr 340px;height:100dvh}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#121a35}
+#stage canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.pill{padding:7px 12px;border-radius:999px;background:#0b142bd9;border:1px solid #ffbe6655;font:600 12px/1.2 ui-monospace,monospace;letter-spacing:.04em;color:#ffdfa0}
+aside{display:flex;flex-direction:column;gap:14px;padding:16px;background:#0e1730;border-left:1px solid #ffbe6633;overflow:auto}
+h1{margin:0;font-size:18px;color:#ffe6b3}
+.sub{margin:2px 0 0;font-size:12px;color:#a7b6d9}
+.group-title{margin:4px 0 6px;font:700 11px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:#ffbe66}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{appearance:none;border:1px solid #ffbe6644;background:#162344;color:#f7efe0;border-radius:10px;padding:11px 10px;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;transition:transform .1s ease,background .15s ease,border-color .15s ease}
+button:hover{background:#1d2e59;border-color:#ffbe66aa}
+button:active{transform:scale(.97)}
+button.active{background:#ffbe66;color:#141824;border-color:#ffe7b5}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.row button{flex:1;padding:8px 8px;font-size:12px}
+.card{padding:10px 12px;border-radius:10px;background:#091024;border:1px solid #ffffff1a;font:500 12px/1.5 ui-monospace,monospace;color:#cdd8f3}
+.card b{color:#ffd27d}
+.links{margin-top:auto;display:flex;gap:8px;font-size:12px}
+.links a{color:#ffd27d;text-decoration:none;border:1px solid #ffbe6644;padding:6px 10px;border-radius:8px}
+@media (max-width:860px){
+ .layout{grid-template-columns:1fr;grid-template-rows:1fr auto}
+ aside{max-height:44dvh;border-left:0;border-top:1px solid #ffbe6633}
+}
+</style>
+<body>
+<div class="layout">
+ <div id="stage">
+  <div class="hud">
+   <span class="pill" id="hudAnim">TANDA 1 · QUIETA</span>
+   <span class="pill" id="hudFeet">PIES EN PISO: OK</span>
+  </div>
+ </div>
+ <aside>
+  <div>
+   <h1>Prueba de animaciones · Fox</h1>
+   <p class="sub">Tanda 1: cuerpo, peso en orejas/pelo/cola, pies firmes y transiciones suaves.</p>
+  </div>
+
+  <div>
+   <div class="group-title">Tanda 1 (1 botón por animación)</div>
+   <div class="grid" id="animButtons"></div>
+  </div>
+
+  <div>
+   <div class="group-title">Velocidad de inspección</div>
+   <div class="row" id="speedButtons">
+    <button data-speed="1" class="active">1x Normal</button>
+    <button data-speed="0.5">0.5x Lenta</button>
+    <button data-speed="0.25">0.25x Detalle</button>
+   </div>
+  </div>
+
+  <div>
+   <div class="group-title">Cámara</div>
+   <div class="row" id="camButtons">
+    <button data-cam="full" class="active">Cuerpo entero</button>
+    <button data-cam="face">Cara y pelo</button>
+    <button data-cam="feet">Pies y piso</button>
+    <button data-cam="easel">Pincel y lienzo</button>
+   </div>
+  </div>
+
+  <div class="card" id="statusBox">
+   <div>Animación: <b id="stName">quieta</b></div>
+   <div>Fase: <b id="stPhase">Reposo vivo</b></div>
+   <div>Altura pies: <b id="stAir">0.000</b></div>
+  </div>
+
+  <div class="links">
+   <a href="/obs">Abrir /obs</a>
+   <a href="/control">Abrir /control</a>
+  </div>
+ </aside>
+</div>
+
+<script type="module">
+import * as T from '/three.js';
+import {buildSky} from '/sky.js';
+import {createRig,TANDA1_ANIMS} from '/core/rig.js';
+import tallerDef from '/scenes/taller.js';
+
+const stage=document.getElementById('stage');
+const animButtons=document.getElementById('animButtons');
+const hudAnim=document.getElementById('hudAnim');
+const hudFeet=document.getElementById('hudFeet');
+const stName=document.getElementById('stName');
+const stPhase=document.getElementById('stPhase');
+const stAir=document.getElementById('stAir');
+
+const scene=new T.Scene();
+scene.background=new T.Color(0x122451);
+const camera=new T.OrthographicCamera(-3,3,5,-5,.1,50);
+camera.position.set(0,2,11);
+
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.06;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+addEventListener('pagehide',e=>{if(!e.persisted){try{renderer.dispose();renderer.forceContextLoss();}catch{}}},{once:true});
+stage.prepend(renderer.domElement);
+
+const light=new T.DirectionalLight(0xffe5bc,2.5);light.position.set(-3,6,6);
+const rim=new T.DirectionalLight(0x7fb0ff,1.0);rim.position.set(4,3,-4);
+const hemi=new T.HemisphereLight(0xffecd9,0x6e5977,1.45);
+const party=new T.PointLight(0xff4fd8,0,10,2);party.position.set(0,2.5,2.2);
+scene.add(light,rim,hemi,party);
+const lights={light,rim,hemi,party};
+
+const sky=buildSky(scene);
+sky.apply({background:'#122451',accent:'#ffae32',sky:'aurora',motion:65});
+
+const rig=createRig(T);
+scene.add(rig.troupe);
+rig.setAnchor(tallerDef.anchors.artist);
+rig.artist.traverse(o=>{if(o.isMesh && !o.material.transparent)o.castShadow=o.receiveShadow=true;});
+
+const root=new T.Group();
+scene.add(root);
+const taller=tallerDef.build({T,root,lights,rig});
+taller.applySettings({wood:'#ab7153',sky:'aurora',background:'#122451',motion:65},'#ffae32');
+
+// Easel live test canvas so "Pintar" shows real brush alignment
+const paper=document.createElement('canvas');
+paper.width=384;paper.height=440;
+const pctx=paper.getContext('2d');
+taller.study(pctx,0);
+const ptex=new T.CanvasTexture(paper);
+ptex.colorSpace=T.SRGBColorSpace;
+const easelPlane=new T.Mesh(new T.PlaneGeometry(1.96,2.27),new T.MeshBasicMaterial({map:ptex}));
+easelPlane.scale.setScalar(taller.easelScale||1);
+easelPlane.position.set(tallerDef.anchors.easel[0],tallerDef.anchors.easel[1],tallerDef.anchors.easel[2]+.08*(taller.easelScale||1));
+scene.add(easelPlane);
+
+let speed=1,simTime=0,lastReal=performance.now()/1000;
+let activeId='quieta',camPreset='full';
+
+const CAM_PRESETS={
+ full:{zoom:1.0,look:[0,.05,0]},
+ face:{zoom:2.05,look:[-1.02,.88,0]},
+ feet:{zoom:2.1,look:[-1.02,-1.18,0]},
+ easel:{zoom:1.45,look:[.15,.22,0]}
+};
+
+function selectAnim(id){
+ activeId=id;
+ rig.playAnim(id,{now:simTime});
+ for(const btn of animButtons.querySelectorAll('button')){
+  btn.classList.toggle('active',btn.dataset.anim===id);
+ }
+}
+
+for(const anim of TANDA1_ANIMS){
+ const btn=document.createElement('button');
+ btn.textContent=anim.label;
+ btn.dataset.anim=anim.id;
+ if(anim.id==='quieta')btn.classList.add('active');
+ btn.onclick=()=>selectAnim(anim.id);
+ animButtons.append(btn);
+}
+
+for(const btn of document.querySelectorAll('#speedButtons button')){
+ btn.onclick=()=>{
+  speed=Number(btn.dataset.speed)||1;
+  for(const b of document.querySelectorAll('#speedButtons button'))b.classList.toggle('active',b===btn);
+ };
+}
+
+for(const btn of document.querySelectorAll('#camButtons button')){
+ btn.onclick=()=>{
+  camPreset=btn.dataset.cam;
+  for(const b of document.querySelectorAll('#camButtons button'))b.classList.toggle('active',b===btn);
+ };
+}
+
+const resize=new ResizeObserver(()=>{
+ const w=stage.clientWidth,h=stage.clientHeight;
+ if(!w || !h)return;
+ const halfH=Math.max(3.6,3*h/w);
+ const halfW=halfH*(w/h);
+ camera.left=-halfW;camera.right=halfW;
+ camera.top=halfH;camera.bottom=-halfH;
+ camera.updateProjectionMatrix();
+ renderer.setSize(w,h);
+});
+resize.observe(stage);
+
+function renderStep(dt,rawDt){
+ simTime+=dt;
+ sky.tick(simTime);
+ taller.update(simTime,dt);
+
+ const st=rig.getAnimState();
+ if(st.name!==activeId){
+  activeId=st.name;
+  for(const b of animButtons.querySelectorAll('button'))b.classList.toggle('active',b.dataset.anim===activeId);
+ }
+
+ const isPaint=activeId==='pintar';
+ rig.update(simTime,dt,{drawing:isPaint});
+ if(isPaint){
+  const p=(simTime%4.2)/4.2;
+  const ex=tallerDef.anchors.easel[0],ey=tallerDef.anchors.easel[1],ez=tallerDef.anchors.easel[2],sc=taller.easelScale||1;
+  const stroke=.72*Math.sin(simTime*6.2)*(.6+.4*Math.sin(simTime*1.7));
+  const nib=ey+.85-p*1.55+.04*Math.sin(simTime*14);
+  rig.tip.set(ex+stroke*sc,ey+(nib-ey)*sc,ez+.125*sc);
+ }
+ rig.updateLimb(dt);
+
+ const bootClear=Math.max(0,rig.boots[0].position.y+.75);
+ hudAnim.textContent=`TANDA 1 · ${activeId.toUpperCase()} (${st.phase})`;
+ hudFeet.textContent=bootClear<.005?'PIES EN PISO: FIRME':`SALTO: +${bootClear.toFixed(2)}`;
+ stName.textContent=activeId;
+ stPhase.textContent=st.phase;
+ stAir.textContent=bootClear.toFixed(3);
+
+ const preset=CAM_PRESETS[camPreset]||CAM_PRESETS.full;
+ camera.zoom+=(preset.zoom-camera.zoom)*Math.min(1,rawDt*6);
+ camTarget.set(...preset.look);
+ camLook.lerp(camTarget,Math.min(1,rawDt*6));
+ camera.lookAt(camLook);
+ camera.updateProjectionMatrix();
+
+ renderer.render(scene,camera);
+}
+
+const camLook=new T.Vector3(0,.05,0),camTarget=new T.Vector3();
+renderer.setAnimationLoop(ms=>{
+ const real=ms/1000;
+ const rawDt=Math.min(.08,Math.max(0,real-lastReal));
+ lastReal=real;
+ renderStep(rawDt*speed,rawDt);
+});
+
+window.__foxAnimTest={
+ selectAnim,
+ stepSim:(sec)=>{for(let i=0;i<Math.ceil(sec/.02);i++)renderStep(.02,.02);},
+ getState:()=>({activeId,...rig.getAnimState(),bootY:rig.boots[0].position.y})
+};
+</script>
+</body>
+</html>

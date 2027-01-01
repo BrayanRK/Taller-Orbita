@@ -50,16 +50,21 @@ function face(head){
 }
 
 function hair(head){
- const ears=[];
- tuft(head,copper,[[0,.60,-.12,.25,.26],[0,.40,-.13,.738,.65],[0,-.37,-.2,.80,.54],[0,-.84,-.27,.82,.39],[0,-1.14,-.3,.49,.24]],10);
+ const ears=[],hairSides=[],earrings=[];
+ const hairBack=group(head,0,.48,-.13);
+ tuft(hairBack,copper,[[0,.12,.01,.25,.26],[0,-.08,0,.738,.65],[0,-.85,-.07,.80,.54],[0,-1.32,-.14,.82,.39],[0,-1.62,-.17,.49,.24]],10);
+
  for(const s of sides){
-  const lock=(color,points,n=7)=>tuft(head,color,points.map(([x,...rest])=>[s*x,...rest]),n);
+  const hairSide=group(head,s*.52,.35,.02);
+  hairSides.push(hairSide);
+  const lock=(color,points,n=7)=>tuft(hairSide,color,points.map(([x,y,z,...rest])=>[s*x-s*.52,y-.35,z-.02,...rest]),n);
   // Broad curls behind the cheeks and two smaller locks framing the face.
   lock(fur,[[.29,.50,-.12,.20,.24],[.58,.20,-.1,.30,.4],[.67,-.26,-.12,.26,.42],[.80,-.57,-.16,.23,.35],[.71,-.9,-.18,.22,.32],[.95,-1.18,-.2,.018,.018]]);
   lock(copper,[[.54,-.04,-.23,.21,.31],[.62,-.56,-.25,.26,.36],[.45,-.97,-.27,.27,.33],[.60,-1.31,-.27,.01,.01]]);
   lock(0xff6717,[[.66,-.09,.05,.18,.25],[.75,-.43,.1,.14,.23],[.77,-.69,.08,.16,.2],[1.01,-.9,.05,.105,.14],[1.05,-1.06,.06,.008,.015]]);
   lock(0xdf470b,[[.54,.32,.27,.16,.18],[.598,.08,.30,.13,.18],[.605,-.25,.32,.09,.145],[.55,-.475,.32,.014,.015]]);
   lock(0xeb500b,[[.006,.514,.12,.089,.22],[.29,.413,.17,.235,.43],[.56,.187,.22,.186,.36],[.826,-.062,.234,.129,.27],[.774,-.286,.24,.01,.016]]);
+
   const ear=group(head,s*.474,.423,-.02);ears.push(ear);
   const side=points=>points.map(([x,y])=>[s*x,y]);
   tuft(ear,fur,[[s*.111,.642,-.09,.016,.02],[s*.085,.41,-.05,.169,.129],[0,.11,0,.309,.194],[0,-.14,0,.254,.173]],6);
@@ -67,15 +72,19 @@ function hair(head){
   patch(ear,0xffad81,side([[-.186,.079],[.096,.485],[.225,.055]]),.181);
   tuft(ear,ivory,[[s*.081,.34,.18,.024,.01],[0,.19,.187,.135,.064],[0,.042,.185,.178,.074],[0,-.045,.185,.123,.041]],5);
   for(const i of [-1,1])patch(ear,ivory,[[-.09,.047],[.175*i,.26],[.090,.058]],.212);
-  // Gold fox-star earrings.
-  block(head,brass,s*.619,-.371,.394,.022,.17,.022);
-  const star=group(head,s*.619,-.48,.40);
+
+  // Gold fox-star earrings hung from top of wire for natural swing.
+  const earring=group(head,s*.619,-.29,.394);
+  earrings.push(earring);
+  block(earring,brass,0,-.081,0,.022,.17,.022);
+  const star=group(earring,0,-.19,.006);
   for(const scale of [1,-1])tuft(star,brass,[[0,.11*scale,0,.006,.008],[0,0,0,.073,.046],[0,-.018*scale,0,.057,.042]],5);
   block(star,brass,0,.014,0,.145,.06,.067,.018).rotation.z=.7;
  }
  tuft(head,0xff701a,[[.023,.571,.32,.075,.19],[.235,.38,.471,.15,.169],[.484,.15,.5,.106,.144],[.699,-.011,.45,.014,.01]]);
- const fringe=tuft(head,0xfff4e9,[[-.025,.571,.32,.076,.205],[-.205,.395,.493,.149,.164],[-.391,.143,.549,.156,.145],[-.649,-.006,.53,.102,.113],[-.925,-.036,.433,.009,.012]]);
- return {ears,fringe};
+ const fringeGroup=group(head,-.025,.55,.32);
+ const fringe=tuft(fringeGroup,0xfff4e9,[[0,.021,0,.076,.205],[-.18,-.155,.173,.149,.164],[-.366,-.407,.229,.156,.145],[-.624,-.556,.21,.102,.113],[-.9,-.586,.113,.009,.012]]);
+ return {ears,hairBack,hairSides,earrings,fringe:fringeGroup,fringeMesh:fringe};
 }
 
 function splat(parent,x,y,z,r,color){
@@ -84,45 +93,55 @@ function splat(parent,x,y,z,r,color){
 }
 
 export function buildFox(artist){
- const torso=group(artist),head=group(torso,0,1.25,0);
+ // Pelvis pivot lets Fox squat/lean/shift weight while boots stay planted on the floor.
+ const pelvis=group(artist,0,-.55,0);
+ const torso=group(pelvis,0,.55,0),head=group(torso,0,1.25,0);
  const features=face(head),locks=hair(head);
  const jacket=block(torso,ivory,0,.337,0,.745,.701,.568,.064);
  block(torso,skin,0,.687,.018,.33,.24,.421,.028);
  const bib=block(torso,blue,0,.166,.275,.64,.498,.093,.022);
- const apron=tuft(artist,blue,[[0,.043,0,.38,.339],[0,-.25,0,.508,.374],[0,-.741,0,.65,.42]],10);
- block(artist,0x193646,0,.002,0,.816,.096,.715,.026);
- const strap=[];
+ const apron=tuft(pelvis,blue,[[0,.593,0,.38,.339],[0,.30,0,.508,.374],[0,-.191,0,.65,.42]],10);
+ block(pelvis,0x193646,0,.552,0,.816,.096,.715,.026);
+ const strap=[],thighs=[],boots=[];
  for(const s of sides){
   const strip=block(torso,blue,s*.243,.49,.279,.078,.382,.061,.014);
   strip.rotation.z=-s*.19;strap.push(strip);
   block(torso,brass,s*.214,.383,.33,.14,.118,.04,.01);
   block(torso,blue,s*.214,.383,.355,.092,.066,.012);
   patch(torso,0xfff6df,[[0,.554],[s*.154,.696],[s*.18,.535],[s*.074,.461]],.316);
-  block(artist,denim,s*.328,-.517,.348,.267,.302,.071,.02).rotation.z=-s*.07;
-  block(artist,0x49718a,s*.328,-.398,.388,.28,.04,.013).rotation.z=-s*.07;
-  block(artist,denim,s*.118,-.016,.401,.183,.094,.057,.017).rotation.z=-s*.32;
-  block(artist,denim,s*.065,-.123,.403,.071,.206,.048,.011).rotation.z=s*.21;
-  const leg=group(artist,s*.316,-.75,0);
-  block(leg,0x432e2d,0,-.128,0,.536,.74,.508,.078);
-  block(leg,0x593f35,s*.252,-.163,.05,.063,.31,.354,.02);
-  block(leg,boot,0,-.581,.032,.468,.28,.474,.04);
-  block(leg,boot,0,-.733,.109,.539,.282,.723,.053);
-  block(leg,0x301f24,0,-.875,.109,.584,.098,.742,.024);
-  for(const i of sides)block(leg,0xe5ad69,0,-.565,.31,.237,.031,.034).rotation.z=i*.46;
-  splat(leg,s*.064,-.295,.259,.068,s>0?0x1556f6:0xfa9d05);
+  block(pelvis,denim,s*.328,.033,.348,.267,.302,.071,.02).rotation.z=-s*.07;
+  block(pelvis,0x49718a,s*.328,.152,.388,.28,.04,.013).rotation.z=-s*.07;
+  block(pelvis,denim,s*.118,.534,.401,.183,.094,.057,.017).rotation.z=-s*.32;
+  block(pelvis,denim,s*.065,.427,.403,.071,.206,.048,.011).rotation.z=s*.21;
+
+  const thigh=group(artist,s*.316,-.75,0);
+  block(thigh,0x432e2d,0,-.128,0,.536,.74,.508,.078);
+  block(thigh,0x593f35,s*.252,-.163,.05,.063,.31,.354,.02);
+  splat(thigh,s*.064,-.295,.259,.068,s>0?0x1556f6:0xfa9d05);
+  thighs.push(thigh);
+
+  const footwear=group(artist,s*.316,-.75,0);
+  block(footwear,boot,0,-.581,.032,.468,.28,.474,.04);
+  block(footwear,boot,0,-.733,.109,.539,.282,.723,.053);
+  block(footwear,0x301f24,0,-.875,.109,.584,.098,.742,.024);
+  for(const i of sides)block(footwear,0xe5ad69,0,-.565,.31,.237,.031,.034).rotation.z=i*.46;
+  boots.push(footwear);
  }
- block(artist,0x3c6076,0,-.015,.445,.12,.123,.083,.023);
+ block(pelvis,0x3c6076,0,.535,.445,.12,.123,.083,.023);
  splat(torso,-.09,.244,.328,.104,0xffb006);splat(torso,.111,.166,.329,.094,0x1855ed);
- splat(artist,-.343,-.548,.392,.111,0xffad00);splat(artist,.311,-.541,.393,.111,0xff3120);
- const tail=group(artist,-.18,-.39,-.22);
+ splat(pelvis,-.343,.002,.392,.111,0xffad00);splat(pelvis,.311,.009,.393,.111,0xff3120);
+
+ const tail=group(pelvis,-.18,.16,-.22);
  tuft(tail,fur,[[0,-.12,-.086,.123,.113],[-.53,.002,-.202,.278,.231],[-.868,.082,-.117,.356,.328],[-1.032,-.171,.054,.414,.37],[-1.035,-.488,.137,.405,.351]],8);
  tuft(tail,ivory,[[-1.035,-.488,.137,.405,.351],[-1.037,-.76,.177,.342,.303],[-.945,-1,.211,.198,.144],[-.776,-1.13,.22,.009,.009]],8);
+
  const left=group(torso,-.386,.514,0);
  left.rotation.z=-.48;left.rotation.x=-.31;
  block(left,ivory,0,-.199,0,.32,.48,.37,.051);
  block(left,0xffe7c8,0,-.406,0,.392,.166,.398,.037);
  block(left,skin,0,-.62,.008,.231,.277,.253,.041);
  block(left,skin,0,-.79,.019,.269,.283,.279,.051);
+
  const arm=group(artist);
  const sleeve=block(arm,ivory,0,0,0,.339,1,.372,.052);
  const cuff=block(arm,0xffe7c8,0,0,0,.382,.153,.393,.035);
@@ -136,5 +155,5 @@ export function buildFox(artist){
  ferrule(.51,.154,.094,.068,brass);
  ferrule(.674,.191,.118,.084,0x864121);
  tuft(brush,0x1644fa,[[0,.885,0,.015,.018],[0,.819,0,.103,.103],[0,.755,0,.125,.125],[0,.711,0,.118,.118]],8);
- return {head,torso,tail,left,arm,sleeve,cuff,wrist,hand,brush,jacket,bib,apron,strap,...features,...locks};
+ return {pelvis,head,torso,tail,thighs,boots,left,arm,sleeve,cuff,wrist,hand,brush,jacket,bib,apron,strap,...features,...locks};
 }
