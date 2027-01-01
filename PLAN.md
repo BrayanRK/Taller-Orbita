@@ -1,6 +1,6 @@
 # Fox en TikTok LIVE · Plan de remasterización
 
-**Fase 1 revisada. Esperando el OK del usuario al inventario.** Solo se ha modificado este documento. Las tres imágenes, la elección visual y la programación siguen pendientes.
+**Encargo visual en curso.** El usuario eligió la lámina chibi y pidió avanzar directamente en dos pasos de la fase 5. El alcance actual es el personaje 3D compartido del LIVE y solo el escenario del taller. No se modifica el piloto ni los otros seis escenarios. El resto del inventario permanece pendiente.
 
 **Rama local** `fox-live` · **Base del producto** `e949aa6` más cinco cambios locales · **Primer plan** `9b8ecb8` · **Sin push**.
 
@@ -30,7 +30,7 @@ Remasterizar el LIVE y el piloto de Taller Órbita. Fox, una chica zorro pintora
 2. **Crear desde cero** el personaje, modelos, decorados, cielos, iluminación, animaciones, transiciones, pintura, interfaz de OBS, panel, piloto, iconos, textos, personalidad, diálogos, música, efectos y audios. Fox reemplaza a Jorge en todo el producto, incluidos los recursos incrustados, ejemplos y mensajes de error. Usar las funciones anteriores como referencia de comportamiento. Conservar las palabras del chat, nombres de campos, rutas e identificadores que dan compatibilidad.
 3. Mantener **`es-CO-SalomeNeural`** en la voz en directo, las rutinas, el piloto y las muestras. Conservar la integración de voz alternativa y probar su contrato de manera aislada. Impedir cambios automáticos de locutora. Si Salomé falla, continuar con subtítulos.
 4. Preservar `.env`, los ajustes, historiales y cambios locales. Mantener los secretos fuera de Git, del navegador, de capturas y registros. No reiniciar datos reales para probar. Mantener el trabajo en `fox-live`, con un commit local por fase y sin push.
-5. **Orden acordado.** Primero, OK del usuario al inventario. Después, generar tres imágenes completas de pantalla y esperar su elección. Solo entonces empezar a programar por fases. Al cerrar cada fase actualizar aquí casillas, decisiones, pruebas por ID, resultados, rutas de evidencias, pendientes y siguiente paso. Incluir el plan en el commit de la fase.
+5. **Orden actualizado.** El pedido visual posterior sustituye la espera y las propuestas para estos dos pasos concretos. Al cerrar cada fase actualizar aquí casillas, decisiones, pruebas por ID, resultados, rutas de evidencias, pendientes y siguiente paso. Incluir el plan en el commit de la fase.
 
 ## Diseño que comparten las tres propuestas
 
@@ -38,7 +38,7 @@ Usar la referencia aportada en `/mnt/data/fox-referencias/referencia-fox.jpg`. F
 
 El mundo orbital tendrá la textura del óleo de una noche estrellada, con remolinos de azul profundo, luces doradas y reflejos cobrizos. Mantener la identidad de los siete lugares. La foto y el nombre de la persona, el lienzo, la punta del pincel y Fox deben leerse de un vistazo. Mostrar la invitación «píntame», la cola, la fianza, la escena, los subtítulos y las obras recientes sin invadir las zonas de la interfaz de TikTok. El panel se abre aparte.
 
-Tras el OK, mostrar **el mismo turno ficticio a medio pintar en el taller orbital** en tres imágenes independientes 9:16. Son tres composiciones del mismo LIVE. Todas deben mostrar la foto y el parecido del retrato.
+La propuesta inicial, aplazada al elegir el diseño chibi, consistía en mostrar **el mismo turno ficticio a medio pintar en el taller orbital** en tres imágenes independientes 9:16. Son tres composiciones del mismo LIVE. Todas deben mostrar la foto y el parecido del retrato.
 
 | Opción | Encuadre por explorar |
 | --- | --- |
@@ -49,7 +49,7 @@ Tras el OK, mostrar **el mismo turno ficticio a medio pintar en el taller orbita
 ## Fases
 
 - [x] **1 · Inventario y plan.** Revisar el árbol de trabajo, separar capacidades existentes, parciales y nuevas, y definir pruebas comparables. Pendiente de aprobación.
-- [ ] **2 · Dirección visual.** Con el OK, presentar A, B y C. Esperar la elección y registrar aquí la opción, observaciones y rutas de las imágenes aprobadas.
+- [x] **2 · Dirección visual.** El usuario indicó directamente la lámina `/mnt/data/fox-chibi/Fox-chibi-tres-vistas.png` como referencia de modelado. Las tres composiciones de pantalla quedan aplazadas.
 - [ ] **3 · Referencia de pruebas.** Tras la elección, preservar la versión de partida con los cinco cambios locales, preparar datos aislados y ejecutar la columna «Antes» de todas las tablas. Automatizar eventos, reloj, reproducción y capturas repetibles. Registrar los fallos existentes.
 - [ ] **4 · Sesión y eventos.** Mantener conexiones e historiales. Completar fotos de comentarios, regalos reales, rachas y cola de «píntame». Verificar las reglas de prioridad, fianza y memoria de sala.
 - [ ] **5 · Fox y retratos.** Construir desde cero a Fox, el taller, la emisión, la pintura por trazos, los marcos, la presentación ampliada y las galerías. Revisar también el piloto.
@@ -313,6 +313,9 @@ Son dos recorridos independientes y ambos se conservan. Las simulaciones actuale
 
 **Control de cobertura.** Se cotejaron los 153 identificadores sin duplicados, las 30 claves de configuración, los siete módulos de escenario, los bancos de frases y las rutinas locales adicionales con las tablas. También se contrastaron las palabras de los siete grupos de traslado y los quince grupos de acciones del chat. Las pruebas de risa, activación y petición de pintura se registran por separado.
 
-**Pendiente de ejecución.** Las comprobaciones funcionales de las tablas se harán tras la elección visual. Aún no se han ejecutado los ensayos del LIVE, piloto, OBS, móvil ni servicios reales. No se ha generado ninguna imagen ni se ha modificado la aplicación.
+**Fase 5 · Encargo visual del LIVE**
 
-**Siguiente paso inmediato. Esperar el OK del usuario al inventario.** Solo después, usar la referencia indicada para crear y presentar las tres propuestas A, B y C. Detenerse de nuevo hasta que el usuario elija. El primer trabajo de programación será la referencia de pruebas de la fase 3.
+- [x] Fox 3D en `public/live/core/fox.js`, `facets.js` y `rig.js`. Cabeza, mechón, manos, cola, orejas y pincel articulados. Se conservan el análisis de voz y la interfaz de las rutinas. V01–V02 y V06 se revisaron de forma parcial con una vista breve de `/obs` en Chromium, sin voz externa. No se ejecutó la matriz completa.
+- [ ] Renovar exclusivamente el taller, comprobar encuadre y pintura en OBS y entregar la captura vertical.
+
+**Siguiente paso.** Completar el segundo cambio visual. Mantener sin tocar los cinco cambios locales del usuario.

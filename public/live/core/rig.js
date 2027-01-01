@@ -1,69 +1,13 @@
-/**
- * Jorge 3D character rig with continuous life, real AnalyserNode lip-sync,
- * autonomous gaze, variable blinking, emotes, and mood modulation.
- */
-import {clamp,damp,easeOutCubic} from './ease.js';
+import {clamp,damp} from './ease.js';
+import {buildFox} from './fox.js';
 
 export function createRig(T){
- const troupe=new T.Group();
- const artist=new T.Group();
- const baseArtistPos=new T.Vector3(-1.23,-.4,.35);
- artist.position.copy(baseArtistPos);
+ const troupe=new T.Group(),artist=new T.Group();
  troupe.add(artist);
-
- function part(geometry,color,x,y,z,parent=artist,basic=false){
-  const mat=basic?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.58,metalness:.06});
-  const m=new T.Mesh(geometry,mat);
-  m.position.set(x,y,z);
-  parent.add(m);
-  return m;
- }
- function oval(x,y,z,a,b,c,color,parent=artist,basic=false){
-  const m=part(new T.SphereGeometry(1,28,20),color,x,y,z,parent,basic);
-  m.scale.set(a,b,c);
-  return m;
- }
- function box(x,y,z,w,h,d,color,parent=artist){
-  return part(new T.BoxGeometry(w,h,d),color,x,y,z,parent,false);
- }
-
- const jacket=oval(0,-.3,0,.62,.88,.49,0x468e88,artist);
- const collar=oval(0,.44,.04,.38,.12,.33,0xd87353,artist);
- collar.rotation.x=.12;
-
- const head=new T.Group();
- head.position.set(0,.45,0);
- artist.add(head);
-
- oval(0,.38,0,.59,.67,.53,0xd9976c,head);
- const beret=oval(-.07,.92,0,.69,.28,.61,0x8b374a,head);
- beret.rotation.z=.14;
- oval(.12,1.19,0,.08,.13,.08,0x5c3544,head);
-
- const eyeBaseX=[-.18,.23];
- const eyes=eyeBaseX.map(x=>oval(x,.49,.48,.056,.073,.048,0x352534,head));
- const catchBaseX=[-.16,.25];
- const catchlights=eyeBaseX.map((_,i)=>oval(catchBaseX[i],.52,.52,.018,.020,.015,0xfff6e5,head,true));
-
- for(const x of [-.30,.33])oval(x,.31,.45,.09,.045,.04,0xd97d6c,head);
- const browL=box(-.18,.61,.50,.15,.03,.04,0x4c2d38,head);
- browL.rotation.z=-.14;
- const browR=box(.23,.61,.50,.15,.03,.04,0x4c2d38,head);
- browR.rotation.z=.12;
- oval(.04,.32,.53,.1,.09,.1,0xc67c56,head);
-
- const mouth=oval(.06,.16,.46,.1,.029,.05,0x633440,head);
-
- const arm=oval(0,0,0,.14,.14,1,0x468e88,troupe);
- const hand=oval(0,0,0,.14,.14,.14,0xd9976c,troupe);
- const brush=box(0,0,0,.045,.045,.62,0x332237,troupe);
-
- const shoulder=new T.Vector3(-.85,-.12,.4);
- const tip=new T.Vector3(-.4,.05,.3);
- const tipTarget=new T.Vector3(-.4,.05,.3);
- const tipVel=new T.Vector3();
- const brushWobble=new T.Vector3();
-
+ const fox=buildFox(artist);
+ const {torso,head,ears,eyes,mouth,browL,browR,tail,sleeve,wrist,hand,brush}=fox;
+ const baseArtistPos=new T.Vector3(-1.23,-.4,.35);
+ const shoulder=new T.Vector3(),tip=new T.Vector3();
  // Audio lip-sync state (single MediaElementSource per audio element).
  // Never call createMediaElementSource while AudioContext is suspended,
  // otherwise the browser mutes the <audio> element until a user gesture.
@@ -127,14 +71,6 @@ export function createRig(T){
  let mood='esperanzado';
  let smoothEnergy=0,smoothWidth=0;
  let waveUntil=0;
-
- // Follow-through state.
- let headLagX=0,headLagY=0,headLagZ=0;
- let bodyLagZ=0,bodyLagY=0;
- let beretLagZ=0,beretLagX=0;
- let wasIdleActive=false,settle=0;
- let prevTipX=0,prevTipY=0;
-
  const GAZE_SPOTS=[
   new T.Vector3(0,.18,4.2),     // camera / viewer
   new T.Vector3(0,-1.45,3.5),   // viewerCard
@@ -166,21 +102,19 @@ export function createRig(T){
   if(next && Object.hasOwn(MOOD,next))mood=next;
  }
 
- function setAnchor(pos){
-  if(!Array.isArray(pos)||pos.length<3)return;
-  baseArtistPos.set(pos[0],pos[1],pos[2]);
+ function setAnchor(pos,size=.84){
+  artist.scale.setScalar(size);
+  baseArtistPos.fromArray(pos);
   artist.position.copy(baseArtistPos);
-  shoulder.set(pos[0]+.38,pos[1]+.28,pos[2]+.05);
-  tip.set(pos[0]+.83,pos[1]+.45,pos[2]-.05);
-  tipTarget.copy(tip);
  }
 
  function setColors(s){
-  if(!s)return;
-  if(s.jacket){jacket.material.color.set(s.jacket);arm.material.color.set(s.jacket);}
-  if(s.beret)beret.material.color.set(s.beret);
+  // Migrate the two clothing swatches to the apron and its trim.
+  const cloth=s.jacket==='#468e88'?0x234965:s.jacket;
+  const trim=s.beret==='#8b374a'?0x315976:s.beret;
+  for(const part of [fox.bib,fox.apron])part.material.color.set(cloth);
+  for(const part of fox.strap)part.material.color.set(trim);
  }
-
  function react(type){
   if(type==='join'){
    waveUntil=performance.now()/1000+1.2;
@@ -224,203 +158,110 @@ export function createRig(T){
   return {speaking:true,open:Math.max(0,open),wide:.4+.25*Math.cos(t*13)};
  }
 
+ let painting=false,performing=false,brushAngle=.44;
  function update(t,dt,{drawing=false,idleActive=false,dancing=false}={}){
-  const m=MOOD[mood]||MOOD.esperanzado;
-  if(idleActive!==wasIdleActive){
-   settle=.28;
-   wasIdleActive=idleActive;
+  const m=MOOD[mood],voice=sampleVoiceEnergy(t);
+  const breath=Math.sin(t*m.breath),chuckle=emoteName==='risa'?Math.sin(t*15):0;
+  smoothEnergy=damp(smoothEnergy,voice.open,23,dt);
+  smoothWidth=damp(smoothWidth,voice.wide,18,dt);
+  const emoting=t<emoteEnd?Math.sin(Math.PI*(emoteEnd-t)/emoteDuration):0;
+  const laugh=emoteName==='risa'?emoting:0;
+  const surprise=emoteName==='sorpresa'?emoting:0;
+  const wink=emoteName==='guiño'?emoting:0;
+  const tired=emoteName==='harto'?emoting:0;
+
+  torso.scale.y=1+.014*breath+.007*smoothEnergy;
+  torso.position.y=m.bob*breath+surprise*.09+laugh*.047*Math.abs(Math.sin(t*14));
+  torso.rotation.z=m.sway*Math.sin(t*1.6)-m.lean+.026*wink;
+  fox.left.rotation.z=-.48+.045*breath+.12*Math.sin(8*t)*Number(dancing);
+  for(const [i,ear] of ears.entries()){
+   const s=i?1:-1;
+   const twitch=Math.max(0,Math.cos(t*1.52+i*1.74))**22;
+   ear.rotation.z=s*(-.05+.046*Math.sin(t*2.1+i)+.205*twitch-.25*surprise-.20*tired);
+   ear.rotation.x=.1*Math.cos(t*2+i)+.14*wink;
   }
-  settle=Math.max(0,settle-dt);
-
-  // 1. Breathing & micro-sway (continuous base layer).
-  const breath=Math.sin(t*m.breath);
-  const breath2=Math.sin(t*m.breath*.5+.4);
-  const speakBoost=vSpeakingBoost();
-  jacket.scale.y=.88*(1+.020*breath+.006*speakBoost);
-  jacket.scale.x=.62*(1-.010*breath-.004*speakBoost);
-  jacket.scale.z=.49*(1+.012*breath);
-
+  tail.rotation.z=.07+.102*Math.sin(t*1.93)+.06*breath+.18*surprise;
+  tail.rotation.y=.25*Math.sin(t*1.42)+.12*(drawing?1:0);
   if(!dancing){
-   const sway=m.sway*Math.sin(t*1.35)+.006*Math.cos(t*.62);
-   const targetZ=sway+(mood==='harto'?-.035:0);
-   const targetY=baseArtistPos.y+m.bob*breath+.006*breath2;
-   bodyLagZ=damp(bodyLagZ,targetZ,8,dt);
-   bodyLagY=damp(bodyLagY,targetY,7,dt);
-   artist.rotation.z=bodyLagZ;
-   artist.rotation.y=.018*Math.sin(t*.52)+.006*Math.sin(t*.21);
-   artist.position.x=baseArtistPos.x+.01*Math.sin(t*.8);
-   artist.position.z=baseArtistPos.z;
-   artist.position.y=bodyLagY;
+   artist.rotation.y=damp(artist.rotation.y,drawing?.225:.065,6,dt);
+   artist.position.x=damp(artist.position.x,baseArtistPos.x+(drawing?.23:0),5,dt);
   }
-
-  // 2. Real AnalyserNode lip-sync.
-  const v=sampleVoiceEnergy(t);
-  const targetOpen=v.speaking?v.open:0;
-  const targetWide=v.speaking?v.wide:0;
-  const lerpRate=Math.min(1,dt*22);
-  smoothEnergy+=(targetOpen-smoothEnergy)*lerpRate;
-  smoothWidth+=(targetWide-smoothWidth)*lerpRate;
-
-  let mouthScaleY=.026+smoothEnergy*.082;
-  let mouthScaleX=.096+smoothWidth*.036-smoothEnergy*.012;
-
-  // 3. Variable blinking with occasional double-blink.
-  if(t>blinkUntil && t>nextBlink){
-   blinkUntil=t+.11;
-   if(!pendingDoubleBlink && Math.random()<.22){
-    pendingDoubleBlink=true;
-    nextBlink=t+.22;
-   }else{
-    pendingDoubleBlink=false;
-    nextBlink=t+m.blinkMin+Math.random()*(m.blinkMax-m.blinkMin);
-   }
-  }
-  const blinking=t<=blinkUntil;
-
-  // 4. Autonomous wandering gaze.
-  if(t>nextAutoLook){
-   nextAutoLook=t+2.4+Math.random()*3.4;
+  if(t>=nextAutoLook){
    autoLook.copy(GAZE_SPOTS[Math.floor(Math.random()*GAZE_SPOTS.length)]);
+   nextAutoLook=t+2.5+Math.random()*3;
   }
-  const activeTarget=manualLook||(drawing?GAZE_SPOTS[3]:autoLook);
-  const dx=clamp((activeTarget.x-baseArtistPos.x)*.24,-1,1);
-  const dy=clamp((activeTarget.y-baseArtistPos.y)*.20,-1,1);
-
-  eyeOffsetX=damp(eyeOffsetX,dx*.032,7,dt);
-  eyeOffsetY=damp(eyeOffsetY,dy*.022,7,dt);
-
-  // 5. Base head + brow posture.
-  let eyeScaleY=[.073*m.eyeOpen,.073*m.eyeOpen];
-  let browLRot=-.14,browRRot=.12,browHeight=.61;
-  let mouthLift=0;
-  if(mood==='harto'){browLRot=-.23;browRRot=.23;browHeight=.585;mouthLift=-.006;}
-  else if(mood==='eufórico'){browLRot=-.06;browRRot=.05;browHeight=.635;mouthLift=.004;}
-  else if(mood==='aburrido'){browLRot=-.18;browRRot=.17;browHeight=.595;}
-
-  if(!drawing && !idleActive){
-   const speakNod=v.speaking?.055*smoothEnergy*Math.sin(t*9):0;
-   const speakTilt=v.speaking?.05*Math.sin(t*3.1):0;
-   const settleNudge=settle>0?Math.sin(settle*40)*.02*settle:0;
-   const targetHeadY=dx*.22+speakTilt+settleNudge;
-   const targetHeadX=-dy*.14+speakNod+(mood==='harto'?.08:mood==='aburrido'?.04:0);
-   const follow=m.headFollow;
-   headLagY=damp(headLagY,targetHeadY,follow,dt);
-   headLagX=damp(headLagX,targetHeadX,follow,dt);
-   headLagZ=damp(headLagZ,(mood==='harto'?-.03:0)+.01*Math.sin(t*.7),5,dt);
-   head.rotation.y=headLagY;
-   head.rotation.x=headLagX;
-   head.rotation.z=headLagZ;
-   if(v.speaking){browLRot=-.05;browRRot=.05;browHeight+=.01*smoothEnergy;}
-  }else{
-   // keep lag in sync so release is smooth
-   headLagY=damp(headLagY,head.rotation.y,10,dt);
-   headLagX=damp(headLagX,head.rotation.x,10,dt);
-   headLagZ=damp(headLagZ,head.rotation.z,10,dt);
+  const target=manualLook||(drawing?tip:autoLook);
+  const dx=clamp((target.x-artist.position.x-.7)*.42,-1,1);
+  const dy=clamp((target.y-.2)*.35,-1,1);
+  eyeOffsetX=damp(eyeOffsetX,dx*.022,12,dt);
+  eyeOffsetY=damp(eyeOffsetY,dy*.023,12,dt);
+  if(!drawing && !idleActive && !dancing){
+   head.rotation.y=damp(head.rotation.y,dx*.254+.05*Math.sin(t*1.2),m.headFollow,dt);
+   head.rotation.x=damp(head.rotation.x,-.125-dy*.145+.10*smoothEnergy+.12*tired+.072*wink+.12*laugh*chuckle,6,dt);
+   head.rotation.z=damp(head.rotation.z,.045*Math.sin(t*1.77)+.148*wink-.06*surprise,7,dt);
   }
-
-  // 6. Emote overlay.
-  const now=performance.now()/1000;
-  if(emoteName && now<emoteEnd){
-   const p=1-clamp((emoteEnd-now)/emoteDuration,0,1);
-   const k=Math.sin(Math.PI*p);
-   const pop=easeOutCubic(Math.min(1,p*3));
-   if(emoteName==='sorpresa'){
-    eyeScaleY=[.073*m.eyeOpen+.03*k,.073*m.eyeOpen+.03*k];
-    browHeight+=.055*k;browLRot+=.2*k;browRRot-=.2*k;
-    mouthScaleX=.075-.01*k;mouthScaleY=Math.max(mouthScaleY,.078*k);
-    head.rotation.x-=.04*k;
-    head.scale.y=1+.06*k;head.scale.x=1-.025*k;
-    if(!dancing && !idleActive)artist.position.y+=.085*pop*(1-p*.35);
-   }else if(emoteName==='risa'){
-    eyeScaleY=[Math.max(.012,.03*(1-k)),Math.max(.012,.03*(1-k))];
-    mouthScaleX=.145;mouthScaleY=Math.max(mouthScaleY,.05+.03*Math.abs(Math.sin(t*18))*k);
-    head.rotation.x+=.08*Math.sin(t*16)*k;
-    head.rotation.z+=.06*Math.sin(t*8)*k;
-    head.scale.y=1+.03*Math.abs(Math.sin(t*16))*k;head.scale.x=1-.015*Math.abs(Math.sin(t*16))*k;
-    if(!dancing && !idleActive)artist.position.y+=.045*Math.abs(Math.sin(t*16))*k;
-    browHeight+=.01*k;
-   }else if(emoteName==='guiño'){
-    eyeScaleY=[.012,.073*m.eyeOpen+.014*k];
-    browLRot-=.14*k;browRRot-=.12*k;
-    head.rotation.z+=.14*k;head.rotation.y+=.05*k;
-    mouthScaleX=.122;mouthScaleY=Math.max(mouthScaleY,.038);
-    mouthLift=.006*k;
-    head.scale.y=1+.02*k;head.scale.x=1-.01*k;
-   }else if(emoteName==='harto'){
-    eyeScaleY=[.042,.042];
-    browHeight-=.025*k;browLRot=-.24-.04*k;browRRot=.24+.04*k;
-    head.rotation.y+=.18*Math.sin(t*4.5)*k;
-    head.rotation.x+=.11*k;
-    mouthScaleX=.11;mouthScaleY=.022;
-    mouthLift=-.01*k;
-    if(!dancing && !idleActive)artist.position.y-=.015*k;
-   }
-  }else{
-   if(emoteName && now>=emoteEnd)emoteName=null;
-   head.scale.x=damp(head.scale.x,1,10,dt);
-   head.scale.y=damp(head.scale.y,1,10,dt);
+  if(t>=nextBlink){
+   blinkUntil=t+.16;
+   pendingDoubleBlink=!pendingDoubleBlink && Math.random()<.19;
+   nextBlink=t+(pendingDoubleBlink?.28:m.blinkMin+Math.random()*(m.blinkMax-m.blinkMin));
   }
-
-  // Friendly wave on viewer join.
-  if(now<waveUntil && !drawing && !idleActive){
-   const p=1-(waveUntil-now)/1.2;
-   const waveArc=Math.sin(Math.PI*clamp(p,0,1));
-   tip.x+=.16*waveArc+.24*Math.sin(p*Math.PI*5)*waveArc;
-   tip.y+=.58*waveArc+.04*Math.sin(p*Math.PI*10)*waveArc;
-   head.rotation.z+=.08*waveArc;
+  const blink=Math.sin(Math.PI*clamp((blinkUntil-t)/.16));
+  eyes.forEach((eye,i)=>{
+   eye.position.x=(i?1:-1)*.255+eyeOffsetX;
+   eye.position.y=-.054+eyeOffsetY;
+   eye.scale.y=Math.max(.077,m.eyeOpen+.16*surprise-.24*tired-Math.max(blink,i?0:1.3*wink,.83*laugh));
+  });
+  browL.position.y=browR.position.y=.153+.04*surprise+.021*smoothEnergy-.012*tired;
+  browL.rotation.z=-.06-.18*wink-.15*m.lean;
+  browR.rotation.z=.055+.10*wink+.074*surprise;
+  mouth.scale.set(1+.17*smoothWidth-.23*surprise+.12*wink,.82+1.52*smoothEnergy+.55*surprise+.55*laugh*chuckle,1);
+  painting=drawing&&!dancing;
+  performing=idleActive;
+  if(!drawing){
+   const wave=clamp((waveUntil-t)/1.2);
+   const arc=Math.sin(Math.PI*wave);
+   tip.set(0,0,0);
+   tip.x+=1.13+.09*Math.sin(1.7*t)+.29*arc*Math.sin(15*wave);
+   tip.y+=.971+.06*breath+.41*arc+.31*Number(dancing)*Math.sin(t*9);
+   tip.z+=.46;
+   tip.multiplyScalar(artist.scale.x).add(artist.position);
   }
-
-  // Apply eye positions, blink & catchlights.
-  for(let i=0;i<2;i++){
-   const closed=blinking || eyeScaleY[i]<=.018;
-   eyes[i].position.x=eyeBaseX[i]+eyeOffsetX;
-   eyes[i].position.y=.49+eyeOffsetY;
-   eyes[i].scale.y=closed?.012:eyeScaleY[i];
-   catchlights[i].position.x=catchBaseX[i]+eyeOffsetX;
-   catchlights[i].position.y=.52+eyeOffsetY;
-   catchlights[i].visible=!closed;
-  }
-
-  browL.position.y=browHeight;browR.position.y=browHeight;
-  if(!drawing){browL.rotation.z=browLRot;browR.rotation.z=browRRot;}
-  mouth.position.y=.16+mouthLift;
-  mouth.scale.set(mouthScaleX,mouthScaleY,.05);
-
-  // Beret follow-through.
-  const headMotionY=head.rotation.y-headLagY*.0;
-  beretLagZ=damp(beretLagZ,head.rotation.z*-.35+headMotionY*-.15,6,dt);
-  beretLagX=damp(beretLagX,head.rotation.x*-.25,6,dt);
-  beret.rotation.z=.14+beretLagZ;
-  beret.rotation.x=beretLagX;
-  beret.position.y=.92+Math.abs(beretLagZ)*.02;
-
-  return v.speaking;
+  return voice.speaking;
  }
 
- function vSpeakingBoost(){return smoothEnergy;}
-
+ // Solve in the artist's coordinates. The brush ends at the canvas point
+ // specified by the live drawing loop. Both arm segments meet at the elbow.
+ const inverse=new T.Matrix4();
+ const up=new T.Vector3(0,1,0),end=new T.Vector3(),axis=new T.Vector3();
+ const elbow=new T.Vector3(),direction=new T.Vector3(),bend=new T.Vector3();
+ function segment(piece,a,b){
+  axis.subVectors(b,a);
+  piece.position.lerpVectors(a,b,.5);
+  piece.scale.y=axis.length()+.04;
+  piece.quaternion.setFromUnitVectors(up,axis.normalize());
+ }
  function updateLimb(dt=1/60){
-  // Smooth tip follow-through so brush has weight.
-  tipTarget.copy(tip);
-  const dx=tip.x-prevTipX;const dy=tip.y-prevTipY;
-  prevTipX=tip.x;prevTipY=tip.y;
-  brushWobble.x=damp(brushWobble.x,-dx*1.8,10,dt);
-  brushWobble.y=damp(brushWobble.y,-dy*1.2,10,dt);
-
-  hand.position.copy(tip);
-  brush.position.copy(tip);
-  brush.position.x+=brushWobble.x;
-  brush.position.y+=brushWobble.y*.3;
-  brush.rotation.x=.8+clamp(brushWobble.y*2,-.25,.25);
-  brush.rotation.z=clamp(brushWobble.x*2,-.35,.35);
-
-  arm.position.copy(shoulder).lerp(hand.position,.5);
-  arm.scale.z=shoulder.distanceTo(hand.position)/2;
-  arm.lookAt(hand.position);
+  artist.updateMatrix();
+  end.copy(tip).applyMatrix4(inverse.copy(artist.matrix).invert());
+  shoulder.set(.335,.475+torso.position.y,.013);
+  const dx=end.x-shoulder.x,dy=end.y-shoulder.y;
+  const angle=painting?Math.atan2(Math.max(.25,dx),dy+.16):.38+.045*Math.sin(end.y*10);
+  brushAngle=damp(brushAngle,angle,16,dt);
+  direction.set(Math.sin(brushAngle),Math.cos(brushAngle),painting?Math.min(-.18,end.z-.33):0).normalize();
+  brush.scale.y=painting?clamp((end.distanceTo(shoulder)-.74)/.885,1,1.94):1;
+  hand.position.copy(end).addScaledVector(direction,-.885*brush.scale.y);
+  if(!painting && !performing)hand.position.x=Math.max(.65,hand.position.x);
+  hand.quaternion.setFromUnitVectors(up,direction);
+  axis.subVectors(hand.position,shoulder);
+  const length=axis.length();
+  axis.normalize();
+  bend.set(.55,-1,-.12).addScaledVector(axis,-axis.dot(bend)).normalize();
+  elbow.lerpVectors(shoulder,hand.position,.54).addScaledVector(bend,Math.sqrt(Math.max(.002,.21-.25*length*length)));
+  segment(sleeve,shoulder,elbow);
+  segment(wrist,elbow,hand.position);
+  fox.cuff.position.lerpVectors(shoulder,elbow,.88);
+  fox.cuff.quaternion.copy(sleeve.quaternion);
  }
-
- return {
-  troupe,artist,head,eyes,catchlights,browL,browR,mouth,jacket,beret,arm,hand,brush,tip,shoulder,
-  say,emote,lookAt,setMood,setAnchor,setColors,react,attachVoice,unlockAudio,setCaptionHook,update,updateLimb
- };
+ return {...fox,troupe,artist,tip,shoulder,beret:fox.strap[0],
+  say,emote,lookAt,setMood,setAnchor,setColors,react,attachVoice,unlockAudio,setCaptionHook,update,updateLimb};
 }
