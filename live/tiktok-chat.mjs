@@ -42,6 +42,18 @@ export function followEvent(message){
  return {type:'follow',id:message.common?.msgId||randomUUID(),userId:String(u.id||name),name,avatar};
 }
 
+export function giftEvent(msg){
+ const g=msg.giftDetails||msg.gift||msg.extendedGiftInfo||{};
+ // A streak also emits a final event for a single gift.
+ if(Number(g.giftType??g.type??msg.giftType)===1 && !Number(msg.repeatEnd))return;
+ const sender=followEvent(msg);
+ if(!sender)return;
+ const count=Math.max(1,Number(msg.repeatCount)||1);
+ const value=Math.max(1,Number(g.diamondCount??msg.diamondCount)||1);
+ return {...sender,type:'gift',giftId:String(msg.giftId??g.id??''),
+  giftName:g.giftName||g.name||msg.giftName||'tu regalo',coins:value*count};
+}
+
 export async function* events(opts={}){
  const handle=String(opts.username||process.env.TIKTOK_LIVE_USERNAME||'').trim().replace(/^@/,'');
  const signal=opts.signal;
@@ -60,6 +72,7 @@ export async function* events(opts={}){
   client.on(WebcastEvent.STREAM_END,()=>bus.emit('item',{type:'sessionEnd'}));
   client.on(WebcastEvent.CHAT,msg=>{const event=commentEvent(msg,since);if(event)bus.emit('item',event);});
   client.on(WebcastEvent.MEMBER,msg=>{const e=joinEvent(msg);if(e)bus.emit('item',e);});
+  client.on(WebcastEvent.GIFT,msg=>{const gift=giftEvent(msg);if(gift)bus.emit('item',gift);});
   client.on(WebcastEvent.FOLLOW,msg=>{const event=followEvent(msg);if(event)bus.emit('item',event);});
   try{
    const state=await client.connect();

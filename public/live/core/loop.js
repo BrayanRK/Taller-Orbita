@@ -225,6 +225,29 @@ function showCaption(text,seconds=6){
  captionTimer=setTimeout(()=>caption.classList.remove('show'),Math.max(at+900,seconds*1000*.5));
 }
 
+function celebrate(){
+ sky.pulse();
+ const shower=document.createElement('div');
+ shower.className='celebration';
+ stage.append(shower);
+ const at=(x,y,angle)=>'translate('+x+'px,'+y+'px) rotate('+angle+'deg)';
+ const w=shower.clientWidth,h=shower.clientHeight;
+ for(let i=0;i<80;i++){
+  const spark=document.createElement('span');
+  shower.append(spark);
+  spark.textContent=i%4?'✦':'★';
+  spark.style.color=['#ffd263','#ff955c','#fffacd','#87faff'][i%4];
+  spark.style.fontSize=w*(.02+Math.random()*.036)+'px';
+  const x=w*Math.random();
+  spark.animate([
+   {transform:at(w*(i%2?.03:.94),h*.86,0),opacity:0},
+   {transform:at(x,h*Math.random()*.36,180),opacity:1,offset:.38},
+   {transform:at(x+.1*w*Math.sin(i),h,440),opacity:0}
+  ],{duration:2550+Math.random()*1600,delay:Math.random()*950});
+ }
+ setTimeout(()=>shower.remove(),5200);
+}
+
 function showViewer(job){
  if(!viewerCard || !job?.name)return;
  clearTimeout(viewerTimer);
@@ -237,7 +260,8 @@ function showViewer(job){
   photo.onerror=()=>photo.remove();
   viewerCard.append(photo);
  }
- stamp.textContent=job.cmd==='pintame'?'RETRATO':'TESTIGO #'+(job.witness||witnessCounter);
+ viewerCard.classList.toggle('gift',job.type==='gift');
+ stamp.textContent=job.type==='gift'?'★ ¡Gracias!':job.cmd==='pintame'?'RETRATO':'TESTIGO #'+(job.witness||witnessCounter);
  viewerCard.append(stamp,' ');
  const b=document.createElement('b');
  b.textContent='@'+String(job.name).replace(/^@/,'').slice(0,24);
@@ -466,7 +490,7 @@ stream.addEventListener('world',e=>{
 
 stream.addEventListener('reaction',e=>{
  const r=JSON.parse(e.data);
- if(r.type==='libertad'){showCaption('¡Fianza pagada! Hoy pintamos libres.',5);rig.react('gift');}
+ if(r.type==='libertad'){celebrate();showCaption('¡Fianza pagada! Hoy pintamos libres.',5);rig.react('gift');}
  else if(r?.type)rig.react(r.type);
 });
 
@@ -636,7 +660,7 @@ async function nextJob(){
  try{
   showViewer(job);
   if(job.type==='follow')rig.react('follow');
-  else if(job.type==='gift')rig.react('gift');
+  else if(job.type==='gift'){rig.react('gift');celebrate();}
   else if(job.comment && /\b(jaja+|jeje+|xd+|lol)\b/i.test(job.comment))rig.react('laugh');
 
   if(job.cmd)runChatCommand(job);
@@ -757,6 +781,14 @@ renderer.setAnimationLoop(ms=>{
    rig.head.rotation.y=0;rig.head.rotation.x=0;
    if(!d.framed && !flight.visible){
     ctx.drawImage(d.portrait.color,32,32);
+    if(d.job.type==='gift'){
+     ctx.save();
+     ctx.strokeStyle='#8e4c15';ctx.lineWidth=17;ctx.strokeRect(24,24,336,392);
+     ctx.strokeStyle='#ffc53b';ctx.lineWidth=11;ctx.strokeRect(24,24,336,392);
+     ctx.fillStyle='#fff3a1';ctx.font='36px Georgia';ctx.textAlign='center';
+     for(const x of [24,360])for(const y of [24,416])ctx.fillText('✦',x,y+11);
+     ctx.restore();
+    }
     ctx.fillStyle='#583747';ctx.font='italic 26px Georgia';ctx.fillText('@'+d.job.name,32,400,320);
     texture.needsUpdate=true;flight.visible=true;page.visible=false;
    }
