@@ -7,7 +7,7 @@ const tau=Math.PI*2;
 
 export default {
  id:'taller',name:'El taller de Fox',
- hud:{tag:'Taller de Fox',cmds:['gravedad','puerta','radio','luz','pista']},
+ hud:{tag:'Taller de Fox'},
  sky:{background:'#122451',accent:'#ffae32',mode:'aurora'},
  anchors:{artist:anchor,easel:board,door:[-2.54,-.38,-.65],radio:[2.41,-1.11,1.18]},
  ambient:'/tinta.mp3',

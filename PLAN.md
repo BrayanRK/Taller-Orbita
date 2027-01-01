@@ -327,6 +327,6 @@ Son dos recorridos independientes y ambos se conservan. Las simulaciones actuale
 - [x] Seis reacciones del chat. Probados con eventos de comentarios normalizados y por el simulador. «Píntame» entra como request sin caducar como saludo, con avatar y audio Ogg por SSE. Una flor con inicial y colores según el nombre sustituye fotos ausentes. Verificados los gestos y el dibujo sin foto en Chromium.
 - [x] Taller con vida. En taller.js se animan estrellas fugaces periódicas y a pedido, el vapor sobre la taza, la pantalla y el brillo de la lámpara. Se mantiene el giro regulable del óleo. Revisados en Chromium con «estrella» y la visita al ventanal.
 - [x] Celebración de regalos. Suscripción GIFT y cierre de rachas en tiktok-chat.mjs. Simulados regalo simple y racha de cinco, deduplicación, prioridad y umbral de baile. Verificadas estrellas y agradecimiento en Chromium. Marco dorado persistente en la galería y celebración al pagar la fianza.
-- [ ] Pista rotativa.
+- [x] Pista rotativa. Las seis pistas cambian cada 7 s y ceden el espacio a los subtítulos. Verificados en Chromium el ciclo completo, regalo con voz, marco en la galería y «píntame» con foto desde /control. Captura real de /obs en 1080 × 1920 y vista descargable Fox-3D-taller.html probada sin red con foto y baile.
 
-Siguiente paso · Mostrar pistas cortas rotativas para el chat.
+Siguiente paso · Probar en OBS Studio y en un LIVE real cuando estén habilitados el adaptador de TikTok y las credenciales de Groq. Hasta entonces usar el simulador en /control con /obs abierto. El servidor del VPS escucha en 127.0.0.1:4175. La vista descargable usa eventos ficticios. Se mantienen desactivados los cambios de escenario.

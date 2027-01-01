@@ -278,9 +278,16 @@ function showViewer(job){
 
 let portraitCount=0,commandCount=0,worldState={fianza:100,mood:'esperanzado',scene:'taller',portraits:0};
 const sessionStart=Date.now();
+const hint=stage.querySelector('#hint b');
+const prompts=['píntame','baila','cubo','café','estrella','susto'];
 function updateTelemetry(){
  if(!telemetry)return;
  const s=Math.floor((Date.now()-sessionStart)/1000);
+ const prompt=prompts[Math.floor(s/7)%prompts.length];
+ if(hint.textContent!==prompt){
+  hint.textContent=prompt;
+  hint.animate([{opacity:0},{opacity:1}],350);
+ }
  const mm=String(Math.floor(s/60)).padStart(2,'0');
  const ss=String(s%60).padStart(2,'0');
  const fianza=worldState.fianza??100;
@@ -393,12 +400,6 @@ function applySceneVisuals(sceneDef,sceneInst){
   if(dot)tagEl.append(dot);
   else{dot=document.createElement('span');dot.className='dot';tagEl.append(dot);}
   tagEl.append(document.createTextNode(sceneDef.hud.tag));
- }
- const cmdsEl=stage.querySelector('header .cmds');
- if(cmdsEl && Array.isArray(sceneDef.hud?.cmds)){
-  cmdsEl.replaceChildren(...sceneDef.hud.cmds.map(c=>{
-   const sp=document.createElement('span');sp.textContent=c;return sp;
-  }));
  }
  const workshop=sceneDef.id==='taller';
  stage.classList.toggle('workshop',workshop);
