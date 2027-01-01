@@ -8,7 +8,9 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EDGE_TTS_BIN = process.env.EDGE_TTS_BIN || path.join(rootDir, '.venv', 'bin', 'edge-tts');
+const EDGE_TTS_BIN = process.env.EDGE_TTS_BIN || (process.platform === 'win32'
+  ? path.join(rootDir, '.venv', 'Scripts', 'edge-tts.exe')
+  : path.join(rootDir, '.venv', 'bin', 'edge-tts'));
 const FFMPEG_BIN = process.env.FFMPEG_BIN || 'ffmpeg';
 export const FOX_VOICE='es-CO-SalomeNeural';
 const VOICE_RE = /^[a-zA-Z]{2,3}-[a-zA-Z]{2,4}-[a-zA-Z0-9]+$/;

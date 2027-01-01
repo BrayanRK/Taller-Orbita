@@ -2,7 +2,7 @@
 
 **Prioridad vigente.** El usuario ha elegido dejar fijo el taller y conservar archivados los otros seis escenarios sin adaptarlos. Quedan sustituidas las tareas de traslado, rotación y adaptación visual de esos seis lugares. Su inventario se mantiene como referencia. Terminar primero la voz y luego las interacciones, un commit local por punto.
 
-**Rama local** `fox-live` · **Base del producto** `e949aa6` más cinco cambios locales · **Primer plan** `9b8ecb8` · **Sin push**.
+**Rama** `fox-live` · **Base del producto** `e949aa6` más cinco cambios locales · **Primer plan** `9b8ecb8` · **Publicación autorizada en GitHub para ejecutar Fox en el PC**.
 
 ## Guía del inventario
 
@@ -29,7 +29,7 @@ Remasterizar el LIVE y el piloto de Taller Órbita. Fox, una chica zorro pintora
 1. **Conservar y mejorar todas las funciones** de este inventario, incluidos los modos opcionales, el piloto y las funciones parciales. Se puede reutilizar la lógica que funciona, los contratos de datos, la infraestructura y las dependencias. Consultar al usuario y esperar su autorización antes de retirar cualquier función. Si aparece otra durante el trabajo, añadirla al inventario y probarla.
 2. **Crear desde cero** el personaje, modelos, decorados, cielos, iluminación, animaciones, transiciones, pintura, interfaz de OBS, panel, piloto, iconos, textos, personalidad, diálogos, música, efectos y audios. Fox reemplaza a Jorge en todo el producto, incluidos los recursos incrustados, ejemplos y mensajes de error. Usar las funciones anteriores como referencia de comportamiento. Conservar las palabras del chat, nombres de campos, rutas e identificadores que dan compatibilidad.
 3. Mantener **`es-CO-SalomeNeural`** en la voz en directo, las rutinas, el piloto y las muestras. Conservar la integración de voz alternativa y probar su contrato de manera aislada. Impedir cambios automáticos de locutora. Si Salomé falla, continuar con subtítulos.
-4. Preservar `.env`, los ajustes, historiales y cambios locales. Mantener los secretos fuera de Git, del navegador, de capturas y registros. No reiniciar datos reales para probar. Mantener el trabajo en `fox-live`, con un commit local por fase y sin push.
+4. Preservar `.env`, los ajustes, historiales y cambios locales. Mantener los secretos fuera de Git, del navegador, de capturas y registros. No reiniciar datos reales para probar. Mantener el trabajo en `fox-live`, con un commit por fase. Esta entrega publica solo la rama `fox-live` y mantiene `main` intacta.
 5. **Orden actualizado.** El pedido visual posterior sustituye la espera y las propuestas para estos dos pasos concretos. Al cerrar cada fase actualizar aquí casillas, decisiones, pruebas por ID, resultados, rutas de evidencias, pendientes y siguiente paso. Incluir el plan en el commit de la fase.
 
 ## Diseño que comparten las tres propuestas
@@ -56,7 +56,7 @@ La propuesta inicial, aplazada al elegir el diseño chibi, consistía en mostrar
 - [ ] **6 · Mundo y rutinas.** Concentrar las acciones en el taller según la lista vigente del final.
 - [ ] **7 · Conversación y sonido.** Integrar personalidad y memoria individual, filtros, locución única, subtítulos, tiempos de silencio, frases y audios originales de Fox.
 - [ ] **8 · Operación.** Completar el panel, sus 30 ajustes, controles nuevos, simulador, piloto y acceso móvil. Probar reconexiones y acciones a mitad de turno.
-- [ ] **9 · Ensayo y entrega local.** Repetir toda la matriz «Después» con eventos simulados. Comparar con la referencia, corregir regresiones, revisar imagen y audio, actualizar documentación y verificar los commits sin push. Separar las comprobaciones reales pendientes de las simuladas.
+- [ ] **9 · Ensayo y entrega local.** Repetir toda la matriz «Después» con eventos simulados. Comparar con la referencia, corregir regresiones, revisar imagen y audio, actualizar documentación y verificar los commits de la rama. Separar las comprobaciones reales pendientes de las simuladas.
 
 ## Fuentes revisadas y punto de partida
 
@@ -329,4 +329,10 @@ Son dos recorridos independientes y ambos se conservan. Las simulaciones actuale
 - [x] Celebración de regalos. Suscripción GIFT y cierre de rachas en tiktok-chat.mjs. Simulados regalo simple y racha de cinco, deduplicación, prioridad y umbral de baile. Verificadas estrellas y agradecimiento en Chromium. Marco dorado persistente en la galería y celebración al pagar la fianza.
 - [x] Pista rotativa. Las seis pistas cambian cada 7 s y ceden el espacio a los subtítulos. Verificados en Chromium el ciclo completo, regalo con voz, marco en la galería y «píntame» con foto desde /control. Captura real de /obs en 1080 × 1920 y vista descargable Fox-3D-taller.html probada sin red con foto y baile.
 
-Siguiente paso · Probar en OBS Studio y en un LIVE real cuando estén habilitados el adaptador de TikTok y las credenciales de Groq. Hasta entonces usar el simulador en /control con /obs abierto. El servidor del VPS escucha en 127.0.0.1:4175. La vista descargable usa eventos ficticios. Se mantienen desactivados los cambios de escenario.
+## Entrega para PC
+
+- [x] Se incluyeron los ajustes locales con el nombre de cuenta vacío, el arranque del piloto, la plantilla de configuración y la exclusión de `.venv`. Los historiales, el estado del LIVE y `.env` siguen fuera de Git.
+- [x] En Windows abrir `Iniciar-Fox.cmd` con Node 22 o superior y Python 3 instalados. El lanzador prepara la voz de Salomé y las dependencias. La nueva plantilla de `.env` activa el adaptador TikTok y limita el acceso a este PC.
+- [x] Instalación limpia probada en Linux en una ruta con espacios. Se verificaron el panel, OBS en el navegador, la carga del adaptador y un evento «píntame» con audio de Salomé. Se revisaron el ejecutable de Edge TTS y el soporte para Opus del paquete de Windows.
+
+Siguiente paso · Probar el lanzador en Windows y añadir `http://127.0.0.1:4175/obs` en OBS Studio a 1080 × 1920. Elegir el usuario de TikTok en `/control` y verificar los eventos del LIVE real. Groq es opcional. Consultar [README.md](README.md).

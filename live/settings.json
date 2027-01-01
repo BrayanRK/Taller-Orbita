@@ -23,8 +23,10 @@
   "thanks": "¡Gracias por {regalo}, {nombre}!",
   "music": "campanas",
   "greetingMode": "all",
-  "giftRules": [],
   "scene": "taller",
   "sceneAutoMinutes": 0,
-  "sceneOrder": "random"
+  "sceneOrder": "random",
+  "tiktokUsername": "",
+  "paintJoins": "on",
+  "giftRules": []
 }

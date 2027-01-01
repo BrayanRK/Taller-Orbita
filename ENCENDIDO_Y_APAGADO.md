@@ -6,6 +6,10 @@ Esta guía explica cómo iniciar, usar en OBS/celular y detener correctamente el
 
 ## 1. Cómo encenderlo
 
+En Windows, haz doble clic en **Iniciar-Fox.cmd** cada vez que vayas a emitir. En la primera ejecución instala las dependencias y prepara la voz. Consulta los [requisitos del PC](README.md).
+
+### Arranque manual con las dependencias instaladas
+
 Abre una terminal en la carpeta del proyecto (`Taller-Orbita`) y ejecuta:
 
 ```bash
@@ -45,11 +49,14 @@ curl -i http://127.0.0.1:4175/state
 1. Agrega una fuente **Navegador (Browser Source)**.
 2. URL: `http://127.0.0.1:4175/obs`
 3. Ancho: `1080`, Alto: `1920`.
-4. Si quieres probar una escena puntual directamente, puedes usar `?scene=taller`, `?scene=cocina`, `?scene=esclusa`, `?scene=paseo`, `?scene=galeria`, `?scene=oficina` o `?scene=libertad`.
+4. En la rama `fox-live`, el taller se mantiene fijo aunque añadas un parámetro de escena.
 
 ### En el celular (mismo Wi-Fi)
+
+La configuración inicial permite el acceso solo desde el PC. Para usar el celular en una red de confianza, escribe `ORBITA_HOST=0.0.0.0` en `.env` y reinicia Fox. El panel también quedará disponible en esa red y carece de contraseña.
+
 1. Abre `http://<TU_IP_LOCAL>:4175/obs?movil=1`.
-2. Toca el botón **«Pantalla completa y voz»** para desbloquear el audio y el micrófono/lip-sync en el navegador móvil.
+2. Toca el botón **«Pantalla completa y voz»** para activar el audio y la sincronización de los labios.
 3. Si abres `/obs` sin `?movil=1` en un navegador que bloquee reproducción automática, aparecerá un botón **«Tocar para activar voz»** (o toca cualquier parte de la pantalla).
 
 ---

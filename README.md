@@ -1,21 +1,39 @@
-# Taller Órbita
+# El taller de Fox
 
-Piloto local del pintor 3D para un LIVE vertical. Requiere Node.js 22 o posterior.
+Fox pinta retratos en directo, habla con la voz colombiana de Salomé y reacciona a comentarios y regalos. La rama `fox-live` incluye la escena de OBS, el panel, el simulador y el lector de eventos de TikTok. Puedes usar el taller directamente en tu PC.
 
-Desde esta carpeta ejecuta `node --env-file=.env server.mjs` y abre http://127.0.0.1:4173. Usa «Elegir foto» y simula un follow o una rosa. La galería conserva seis retratos durante la sesión. Las voces se solicitan desde el servidor local al VPS.
+## Windows
 
-Los eventos son simulados. La conexión al chat y las pruebas en el móvil pertenecen a la siguiente etapa. Three.js está incluido en vendor con su licencia.
+1. Instala [Node.js](https://nodejs.org/) 22 o superior con npm y [Python 3](https://www.python.org/downloads/windows/) con pip. En el instalador de Python activa la opción para añadir Python al PATH.
+2. [Descarga la rama fox-live](https://github.com/BrayanRK/Taller-Orbita/archive/refs/heads/fox-live.zip) y extrae el ZIP en una carpeta donde puedas escribir.
+3. Haz doble clic en **Iniciar-Fox.cmd**. La primera vez prepara las dependencias, Edge TTS y FFmpeg si hace falta. Copia la plantilla a `.env` solo si ese archivo aún no existe.
+4. Deja la ventana abierta mientras emites. Para salir, pulsa **Ctrl+C**. Para volver a arrancar, usa el mismo archivo.
 
-## Instalación
+## Probar y emitir
 
-1. Ejecuta `npm ci` en la carpeta del proyecto.
-2. Copia `.env.example` a `.env`. Completa las variables de los servicios que uses. Guarda las claves reales únicamente en `.env`.
-3. Ejecuta `npm run live` y abre el panel en http://127.0.0.1:4175/control.
+1. En OBS añade una fuente **Navegador** de **1080 × 1920** con `http://127.0.0.1:4175/obs`. Para ensayar también puedes [abrir el taller en tu navegador](http://127.0.0.1:4175/obs). Mantén una sola vista activa para que el audio se escuche una vez.
+2. Abre el [panel de control](http://127.0.0.1:4175/control). Pulsa **píntame** en el simulador y comprueba el retrato y la voz. Prueba **baila**, **cubo**, **café**, **estrella**, **susto** y **Regalo grande**.
+3. Escribe tu usuario de TikTok sin `@` y pulsa **Conectar cuenta**. Inicia tu emisión desde la herramienta de transmisión de tu cuenta. El lector busca el directo y recibe sus eventos. Comprueba el estado en el panel y pide a alguien que comente «píntame».
 
-## Automatización LIVE en desarrollo
+La voz del chat requiere Internet. Si quieres respuestas con Groq, escribe tu clave en `GROQ_API_KEYS` dentro de `.env` y reinicia Fox. También puedes elegir el modelo con `GROQ_MODELS`. Sin clave, Fox usa respuestas locales.
 
-Inicia `node --env-file=.env live/server.mjs`. El panel está en http://127.0.0.1:4175/control y la fuente de navegador para OBS en http://127.0.0.1:4175/obs (1080 × 1920). Ambas direcciones son locales a la máquina del servidor. El piloto anterior y la copia del teléfono siguen siendo herramientas de ensayo.
+## Linux y macOS
 
-El panel expone ajustes. Para recibir eventos de TikTok, configura `TIKTOK_LIVE_USERNAME` y activa el adaptador incluido con `ORBITA_PROVIDER_MODULE=./tiktok-chat.mjs` en `.env`. El servidor también admite un adaptador local configurado mediante una URL `file:` absoluta. Esta interfaz es interna de Taller Órbita. Su mapeo tiene que derivarse del SDK o contrato efectivamente autorizado. Se espera un iterador asíncrono events(), con sessionStart y sessionEnd y eventos normalizados join, comment, follow o gift, un ID estable de evento, userId y nombre. Los avatares deben ser imágenes permitidas por el proveedor para esta visualización y accesibles desde el navegador. Para regalos hacen falta ID, nombre y monedas del evento final de la racha, sin doble conteo. El adaptador deberá ocuparse de autenticación, límites, reanudación y normalización según el proveedor.
+Con Node.js 22 o superior, Python 3 con venv y pip y FFmpeg con libopus en el PATH, ejecuta desde la carpeta del proyecto lo siguiente.
 
-El consentimiento se limita a la sesión. «quiéreme» activa al espectador y dispara un saludo por voz. Los follows posteriores de esa persona entran en la cola. Cada regalo entra con prioridad aunque el remitente nunca haya comentado. Si falta la foto, se conserva el agradecimiento. Las entradas solo incrementan un contador. Los dos motivos musicales se sintetizan en el navegador. Las pruebas de aceptación requieren una transmisión real con mensajes, consentimiento, follow, regalo, combo, baile, voz, lanzamiento y captura de OBS verificados desde otro dispositivo.
+```sh
+npm ci
+python3 -m venv .venv
+.venv/bin/python -m pip install edge-tts==7.4.3
+test -f .env || cp .env.example .env
+npm run live
+```
+
+En los siguientes arranques basta con `npm run live`. Si reutilizas un `.env` anterior, comprueba que tenga `ORBITA_PROVIDER_MODULE=./tiktok-chat.mjs`, `ORBITA_VOICE=es-CO-SalomeNeural` y `ORBITA_HOST=127.0.0.1`. Guarda las claves solo en `.env`.
+
+## Otros archivos
+
+- [Guía de encendido y apagado](ENCENDIDO_Y_APAGADO.md) con opciones de red local.
+- [Plan, inventario y pruebas](PLAN.md) de la remasterización.
+- El piloto anterior se conserva en `server.mjs` y usa el puerto 4173. El LIVE de Fox arranca desde `live/server.mjs` en el puerto 4175.
+- Three.js se incluye con [su licencia](vendor/LICENSE-three).

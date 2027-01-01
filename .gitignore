@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 node_modules/
+.venv/
 .runtime/
 live/greeted.ids
 live/chat.ids*
