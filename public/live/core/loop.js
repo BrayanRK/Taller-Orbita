@@ -18,9 +18,9 @@ const mobile=new URLSearchParams(location.search).has('movil');
 
 function createRenderer(){
  const attempts=mobile?[
-  ()=>new T.WebGLRenderer({antialias:false,powerPreference:'default'}),
-  ()=>new T.WebGLRenderer({antialias:false,failIfMajorPerformanceCaveat:false}),
-  ()=>new T.WebGL1Renderer({antialias:false,failIfMajorPerformanceCaveat:false})
+  ()=>new T.WebGLRenderer({antialias:false,precision:'mediump',powerPreference:'default'}),
+  ()=>new T.WebGLRenderer({antialias:false,precision:'mediump',failIfMajorPerformanceCaveat:false}),
+  ()=>new T.WebGL1Renderer({antialias:false,precision:'mediump',failIfMajorPerformanceCaveat:false})
  ]:[
   ()=>new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}),
   ()=>new T.WebGLRenderer({antialias:false,powerPreference:'default'}),
@@ -41,13 +41,14 @@ if(!renderer){
  }
  throw Error('No se pudo crear ningún contexto WebGL');
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.15:1.6));
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.6));
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.06;
-let contextLostTimer=null;
+let contextLost=false,contextLostTimer=null;
 renderer.domElement.addEventListener('webglcontextlost',e=>{
  e.preventDefault();
- renderer.domElement.style.opacity='0';
+ contextLost=true;
+ renderer.domElement.style.visibility='hidden';
  if(caption){
   caption.textContent='Reconectando gráficos 3D...';
   caption.classList.add('show');
@@ -68,7 +69,8 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{
 },false);
 renderer.domElement.addEventListener('webglcontextrestored',()=>{
  clearTimeout(contextLostTimer);
- renderer.domElement.style.opacity='1';
+ contextLost=false;
+ renderer.domElement.style.visibility='visible';
  caption?.classList.remove('show');
 },false);
 addEventListener('pagehide',e=>{if(!e.persisted){try{renderer.dispose();renderer.forceContextLoss();}catch{}}},{once:true});
@@ -460,10 +462,11 @@ function applySceneVisuals(sceneDef,sceneInst){
  }
  const workshop=sceneDef.id==='taller';
  stage.classList.toggle('workshop',workshop);
- if(renderer.shadowMap.enabled!==workshop){
-  renderer.shadowMap.enabled=workshop;
-  renderer.shadowMap.type=mobile?T.PCFShadowMap:T.PCFSoftShadowMap;
-  rig.artist.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=o.receiveShadow=workshop;});
+ const shadows=workshop && !mobile;
+ if(renderer.shadowMap.enabled!==shadows){
+  renderer.shadowMap.enabled=shadows;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  rig.artist.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=o.receiveShadow=shadows;});
  }
  if(settings){
   stage.querySelector('h1').textContent=workshop&&settings.title==='Taller Órbita'?'El taller de Fox':settings.title;
@@ -785,6 +788,7 @@ const camLook=new T.Vector3(0,.1,0),camLookTarget=new T.Vector3(0,.1,0);
 const wave=Math.sin;
 
 renderer.setAnimationLoop(ms=>{
+ if(contextLost)return;
  const dt=Math.min(.1,(ms-(lastMs||ms))/1000);
  lastMs=ms;
  if(soundReady && waiting.length && !drawing && !preparing && (!voice || voice.paused || voice.ended))void nextJob();

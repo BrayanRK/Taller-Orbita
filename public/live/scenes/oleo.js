@@ -15,8 +15,11 @@ function stars(c,x,y,r){
  c.restore();
 }
 
-export function starryNight(){
- return canvasMap(1280,1280,c=>{
+export function starryNight(compact=false){
+ const size=compact?512:1280;
+ const density=compact?.16:1;
+ return canvasMap(size,size,c=>{
+  c.scale(size/1280,size/1280);
   let seed=52;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const colors=['#103786','#174396','#2c62af','#437fcd','#539dd8','#67b2d8','#98d6e3','#c7e0bd'];
@@ -29,7 +32,8 @@ export function starryNight(){
    c.beginPath();c.moveTo(x,y);c.lineTo(x+l*Math.cos(a),y+l*Math.sin(a));c.stroke();
   }
   // The night is made of streams of broken, curved strokes around two vortices.
-  for(let i=0;i<38500;i++){
+  const streamCount=Math.round(38500*density);
+  for(let i=0;i<streamCount;i++){
    const x=rand()*1280,y=rand()*1280;
    const u=x-577,v=y-382,dist=Math.hypot(u,v);
    const a=.23*Math.cos(x*.013+y*.004)+1.6*Math.exp(-dist/230);
@@ -38,7 +42,8 @@ export function starryNight(){
    dab(x,y,a,rand()*33+5,rand()*6+1,colors[Math.floor(rand()*3.8+1.1+band)]);
   }
   function whirl(cx,cy,r,angle,dir,turns){
-   for(let i=0;i<8900;i++){
+   const whirlCount=Math.round(8900*density);
+   for(let i=0;i<whirlCount;i++){
     const phase=rand()*turns*tau,spread=(rand()+rand()-1);
     const a=angle+phase*dir;
     const radius=r*(1-phase/(turns*tau))*(1+spread*.31);
@@ -51,16 +56,18 @@ export function starryNight(){
   }
   whirl(540,374,425,.13,1,1.69);
   whirl(850,535,326,3.12,-1,1.49);
-  for(let i=0;i<245;i++){
+  const speckCount=Math.round(245*(compact?.5:1));
+  for(let i=0;i<speckCount;i++){
    const x=rand()*1280,y=rand()*1280;
    c.globalAlpha=.39+rand()*.6;
    disc(c,x,y,rand()*2.9+.65,'#ffedac');
   }
+  const starStrokeCount=Math.round(460*density);
   for(const [x,y,r] of [[201,293,31],[378,180,48],[619,134,27],[737,262,31],[272,504,38],[1008,315,68],[881,148,26],[610,633,48],[963,779,35],[421,853,45],[211,706,18],[1185,512,24],[704,1014,54]]){
    const halo=c.createRadialGradient(x,y,0,x,y,r*2.4);
    halo.addColorStop(0,'#ffde63');halo.addColorStop(.38,'#ffcb39a1');halo.addColorStop(1,'#ffe78700');
    c.globalAlpha=1;disc(c,x,y,r*2.4,halo);
-   for(let i=0;i<460;i++){
+   for(let i=0;i<starStrokeCount;i++){
     const a=rand()*tau,len=.22+rand()*1.75;
     c.globalAlpha=(1-len*.44)*rand()*.94;
     dab(x+Math.cos(a)*r*len,y+Math.sin(a)*r*len,a+1.63,4+rand()*11,1+rand()*5,['#ffa408','#fce865','#b8e2dd','#fff39b'][i%4]);
@@ -127,7 +134,8 @@ export function paintStudy(c,sky,index){
  c.save();
  c.fillStyle='#ffdfa3';c.fillRect(0,0,384,440);
  c.beginPath();c.rect(8,8,368,424);c.clip();
- c.drawImage(sky.image,136,40,1060,1210,8,8,368,424);
+ const k=sky.image.width/1280;
+ c.drawImage(sky.image,136*k,40*k,1060*k,1210*k,8,8,368,424);
  if(index===0){
   // Give the portrait a quieter, darker ground than the sky behind the easel.
   const shade=c.createLinearGradient(0,0,0,320);

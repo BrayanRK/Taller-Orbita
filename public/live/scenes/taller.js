@@ -13,17 +13,19 @@ export default {
  ambient:'/tinta.mp3',
  build({T,root,rig,lights}){
   rig.artist.scale.setScalar(1.055);
+  const compact=new URLSearchParams(location.search).has('movil');
   const key=new T.DirectionalLight(0xffcb86,2.16);
   key.position.set(3.42,5.61,4.5);
-  key.castShadow=true;
-  const shadowSize=new URLSearchParams(location.search).has('movil')?512:1024;
-  key.shadow.mapSize.set(shadowSize,shadowSize);
-  Object.assign(key.shadow.camera,{left:-4,right:4,bottom:-4,top:4,near:.2,far:16});
-  key.shadow.camera.updateProjectionMatrix();
-  key.shadow.bias=-.00037;
-  key.shadow.normalBias=.018;
+  if(!compact){
+   key.castShadow=true;
+   key.shadow.mapSize.set(1024,1024);
+   Object.assign(key.shadow.camera,{left:-4,right:4,bottom:-4,top:4,near:.2,far:16});
+   key.shadow.camera.updateProjectionMatrix();
+   key.shadow.bias=-.00037;
+   key.shadow.normalBias=.018;
+  }
   root.add(key);
-  const sky=starryNight();
+  const sky=starryNight(compact);
   const still=canvasMap(16,256,c=>{
    const gradient=c.createLinearGradient(0,0,0,256);
    gradient.addColorStop(0,'#252f56');gradient.addColorStop(1,'#e1edff');
@@ -370,11 +372,13 @@ export default {
     r.head.rotation.x=-.227*arc;
    }
   };
-  root.traverse(obj=>{
-   if(!obj.isMesh || !obj.material.isMeshStandardMaterial)return;
-   obj.receiveShadow=true;
-   obj.castShadow=true;
-  });
+  if(!compact){
+   root.traverse(obj=>{
+    if(!obj.isMesh || !obj.material.isMeshStandardMaterial)return;
+    obj.receiveShadow=true;
+    obj.castShadow=true;
+   });
+  }
   return {
    routines,easelScale:scale,
    study:(ctx,index)=>paintStudy(ctx,sky,index),
