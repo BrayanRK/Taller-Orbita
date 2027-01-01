@@ -232,12 +232,18 @@ function showViewer(job){
  viewerCard.replaceChildren();
  const stamp=document.createElement('span');
  stamp.className='stamp';
- stamp.textContent='TESTIGO #'+(job.witness||witnessCounter);
+ if(job.avatar){
+  const photo=new Image();photo.alt='';photo.src=job.avatar;
+  photo.onerror=()=>photo.remove();
+  viewerCard.append(photo);
+ }
+ stamp.textContent=job.cmd==='pintame'?'RETRATO':'TESTIGO #'+(job.witness||witnessCounter);
  viewerCard.append(stamp,' ');
  const b=document.createElement('b');
  b.textContent='@'+String(job.name).replace(/^@/,'').slice(0,24);
  viewerCard.append(b);
  const detail=job.type==='gift'?(' · '+(job.gift||'regalo'))
+  :job.type==='request'?' · en el lienzo'
   :job.type==='follow'?' · follow'
   :job.comment?(': '+String(job.comment).slice(0,34)+(job.comment.length>34?'…':''))
   :' · entró';
@@ -511,10 +517,27 @@ function framePortrait(slot,t){
 
 let drawing=null;
 async function draw(job){
- const image=new Image();image.crossOrigin='anonymous';image.src=job.avatar;await image.decode();
  const src=document.createElement('canvas');src.width=src.height=320;
- const size=Math.min(image.width,image.height);
- src.getContext('2d').drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,320,320);
+ const c=src.getContext('2d');
+ try{
+  if(!job.avatar)throw Error('Sin foto');
+  const image=new Image();image.crossOrigin='anonymous';image.src=job.avatar;await image.decode();
+  const size=Math.min(image.width,image.height);
+  c.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,320,320);
+ }catch{
+  const letters=Array.from(job.name||'Fox');
+  const seed=letters.reduce((a,b)=>(a*31+b.codePointAt(0))>>>0,0);
+  c.fillStyle='#14204c';c.fillRect(0,0,320,320);
+  c.translate(160,160);
+  const petals=7+seed%9;
+  for(let i=0;i<petals;i++){
+   c.rotate(2*Math.PI/petals);
+   c.fillStyle='hsl('+((seed+i*6)%360)+' 86% 60%)';
+   c.beginPath();c.ellipse(0,91,22,56,.18,0,2*Math.PI);c.fill();
+  }
+  c.resetTransform();c.fillStyle='#ffdf87';c.font='bold 90px Georgia';c.textAlign='center';
+  c.fillText(letters[0].toUpperCase(),160,190,105);
+ }
  drawing={job,slot:nextSlot++%galleryCapacity,framed:false,whooshed:false,portrait:pencilPortrait(src),start:performance.now()/1000,config:{...settings}};
  portraitCount++;updateTelemetry();
 }
@@ -597,6 +620,7 @@ function runChatCommand(job){
  commandCount++;updateTelemetry();
  const handled=sceneManager.instance?.onCommand?.(job.cmd,job,{sfx,rig,drawClue});
  if(handled)return;
+ if(job.cmd==='pintame')return;
  if(job.cmd==='pista'){
   drawClue(job.name,job.comment);
   sfx('whoosh');
@@ -616,7 +640,7 @@ async function nextJob(){
   else if(job.comment && /\b(jaja+|jeje+|xd+|lol)\b/i.test(job.comment))rig.react('laugh');
 
   if(job.cmd)runChatCommand(job);
-  if(job.avatar){try{await draw(job);}catch{console.warn('Avatar no disponible');}}
+  if(job.avatar || ['request','follow','gift','join'].includes(job.type))await draw(job);
   if(job.phrase && startedIn===generation){
    const sec=job.audio?14/((settings?.voiceSpeed??120)/100):6;
    showCaption(job.phrase,sec);

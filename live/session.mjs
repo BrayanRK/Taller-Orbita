@@ -1,3 +1,4 @@
+import {workshopCommand} from './fox.mjs';
 export const SCENE_IDS=['taller','cocina','esclusa','paseo','galeria','oficina','libertad'];
 export const MAX_QUEUE=15;
 export const COMMENT_TTL_MS=20000;
@@ -75,10 +76,11 @@ export class LiveSession{
    if(!text)return null;
    this.comments++;
    const norm=text.normalize('NFC').toLowerCase().trim();
-   const optedIn=norm==='quiéreme'||norm==='quiereme';
+   const cmd=workshopCommand(text),paint=cmd==='pintame';
+   const optedIn=paint||norm==='quiéreme'||norm==='quiereme';
    if(optedIn)this.participants.add(e.userId);
-   if(s.greetingMode==='keyword' && !(optedIn || this.participants.has(e.userId)))return null;
-   const job={type:'greeting',name:e.handle||e.name,userId:e.userId,comment:text.slice(0,500),optedIn,priority:0};
+   if(s.greetingMode==='keyword' && !cmd && !(optedIn || this.participants.has(e.userId)))return null;
+   const job={type:paint?'request':'greeting',cmd,avatar:paint?e.avatar:undefined,name:e.handle||e.name,userId:e.userId,comment:text.slice(0,500),optedIn,priority:0};
    this.enqueue(job);
    return job;
   }

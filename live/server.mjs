@@ -1,6 +1,6 @@
 import dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
-import {reply,welcomeLine,workshopCommand,workshopRoutine,safe} from './fox.mjs';
+import {reply,welcomeLine,workshopRoutine,safe} from './fox.mjs';
 import {synthesizeEdgeOgg} from './edge-tts.mjs';
 import {openFollowHistory} from './follow-history.mjs';
 import {openChatHistory} from './chat-history.mjs';
@@ -146,8 +146,10 @@ function applyWorldEvent(ev){
  lastActivityAt=now;
  if(ev.type==='join'){
   broadcastReaction('join');
- }else if(ev.type==='comment'){
-  if(/\b(jaja+|jeje+|xd+|lol)\b/i.test(String(ev.text||'')))broadcastReaction('laugh');
+ }else if(ev.cmd==='pintame'){
+  world.portraits++;broadcastWorld();void saveWorld();
+ }else if(ev.comment){
+  if(/\b(jaja+|jeje+|xd+|lol)\b/i.test(ev.comment))broadcastReaction('laugh');
  }else if(ev.type==='follow' || ev.type==='gift'){
   const prevFianza=world.fianza;
   const delta=ev.type==='gift'
@@ -200,7 +202,6 @@ async function dispatch(){
    const memory=session.memory;
    let phrase=safe(template.replaceAll('{nombre}',()=>String(job.name||'')).replaceAll('{regalo}',()=>String(job.gift||'')));
    if(job.comment){
-    job.cmd=workshopCommand(job.comment);
     phrase=await reply(job,memory,world);
    }else if((job.type==='follow' || job.type==='gift') && !customTemplate){
     phrase=await reply(job,memory,world);
@@ -289,7 +290,7 @@ async function restartProvider(username){
     }
     activity++;
     const accepted=session.receive(filterEvent(event),settings);
-    if(accepted)applyWorldEvent(event);
+    if(accepted)applyWorldEvent(accepted);
     void dispatch();
    }
    for(const c of clients)emit(c);
@@ -397,7 +398,7 @@ const server=http.createServer(async(req,res)=>{
    const avatar=typeof ev.avatar==='string' && (/^\/orbita-(192|512)\.png$/.test(ev.avatar) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(ev.avatar))?ev.avatar:'';
    const item={type:ev.type,id:'sim-'+randomUUID(),userId:ev.type==='comment'?'sim-chat-'+name.toLowerCase():userId,name,handle:name};
    if(ev.type==='comment')item.text=String(ev.text||'').trim().slice(0,500);
-   if(ev.type==='follow' || ev.type==='gift')item.avatar=avatar;
+   item.avatar=avatar;
    if(ev.type==='gift'){
     item.giftId=String(ev.giftId||'sim-gift').slice(0,100);
     item.giftName=String(ev.giftName||'Rosa espacial').trim().slice(0,80)||'Rosa espacial';
@@ -406,7 +407,7 @@ const server=http.createServer(async(req,res)=>{
    const before=session.queue.length;
    activity++;
    const accepted=session.receive(filterEvent(item),settings);
-   if(accepted)applyWorldEvent(item);
+   if(accepted)applyWorldEvent(accepted);
    for(const c of clients)emit(c);
    void dispatch();
    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true,queued:session.queue.length>before || Boolean(draining)}));return;

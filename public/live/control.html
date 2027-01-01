@@ -105,10 +105,16 @@ output{display:block;margin-top:10px;min-height:1.2em;font-size:12px;color:var(-
       </div>
       <input id="simFile" type="file" accept="image/*" hidden>
       <div class="row">
-        <input id="simComment" placeholder="Escribe un comentario (ej. quiéreme, cocina, gravedad, puerta)" style="flex:1;min-width:220px">
+        <input id="simComment" placeholder="Escribe un comentario (ej. píntame, baila, café)" style="flex:1;min-width:220px">
         <button type="button" id="btnComment">Simular comentario</button>
       </div>
       <div class="chips" aria-label="Comandos rápidos">
+        <button type="button" data-cmd="píntame">píntame</button>
+        <button type="button" data-cmd="baila">baila</button>
+        <button type="button" data-cmd="cubo">cubo</button>
+        <button type="button" data-cmd="café">café</button>
+        <button type="button" data-cmd="estrella">estrella</button>
+        <button type="button" data-cmd="susto">susto</button>
         <button type="button" class="ghost" data-cmd="quiéreme">quiéreme (activar)</button>
         <button type="button" class="ghost" data-cmd="gravedad">gravedad</button>
         <button type="button" class="ghost" data-cmd="puerta">puerta</button>
@@ -118,7 +124,7 @@ output{display:block;margin-top:10px;min-height:1.2em;font-size:12px;color:var(-
         <button type="button" class="ghost" data-cmd="tostada">tostada</button>
         <button type="button" class="ghost" data-cmd="escotilla">escotilla</button>
         <button type="button" class="ghost" data-cmd="jaja qué buena">jaja (risa)</button>
-        <button type="button" class="ghost" data-cmd="cocina">ir a cocina</button>
+        <button type="button" class="ghost" data-cmd="cocina">cocina</button>
       </div>
       <div class="grid">
         <label>Regalo<input id="simGiftName" value="Rosa espacial" maxlength="64"></label>
@@ -348,12 +354,12 @@ async function simulate(payload,label){
 }
 by('btnComment').onclick=()=>{
  const text=by('simComment').value.trim()||'¿Qué estás pintando hoy?';
- void simulate({type:'comment',name:by('simName').value,text},'comentario "'+text+'"');
+ void simulate({type:'comment',name:by('simName').value,text,avatar:simAvatar()},'comentario "'+text+'"');
 };
 for(const btn of document.querySelectorAll('[data-cmd]')){
  btn.onclick=()=>{
   const text=btn.dataset.cmd;by('simComment').value=text;
-  void simulate({type:'comment',name:by('simName').value,text},'comando "'+text+'"');
+  void simulate({type:'comment',name:by('simName').value,text,avatar:simAvatar()},'comando "'+text+'"');
  };
 }
 by('btnFollow').onclick=()=>simulate({type:'follow',name:by('simName').value,avatar:simAvatar()},'follow con retrato');
@@ -362,7 +368,7 @@ by('btnBigGift').onclick=()=>{
  const min=Math.max(1,Number(by('largeGiftCoins').value)||100);
  void simulate({type:'gift',name:by('simName').value,giftName:by('simGiftName').value||'Regalo épico',coins:min,avatar:simAvatar()},'regalo grande con baile ('+min+' monedas)');
 };
-by('btnJoin').onclick=()=>simulate({type:'join',name:by('simName').value},'entrada al taller');
+by('btnJoin').onclick=()=>simulate({type:'join',name:by('simName').value,avatar:simAvatar()},'entrada al taller');
 by('btnIdle').onclick=()=>simulate({type:'idle',routine:by('simRoutine').value},'rutina '+by('simRoutine').value);
 setInterval(async()=>{try{showState(await(await fetch('/state')).json());}catch{by('status').textContent='Servidor desconectado';}},5000);
 </script></html>

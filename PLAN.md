@@ -324,9 +324,9 @@ Son dos recorridos independientes y ambos se conservan. Las simulaciones actuale
 - [x] Voz. `live/fox.mjs` reemplaza la personalidad anterior. Edge TTS y FFmpeg con Salomé, 36 grabaciones de taller nuevas y reproductor único. Comprobados los 36 archivos, respuesta con audio Ogg por SSE ante «¿Eres una IA?» y memoria local de dos personas con colores diferentes. No hay clave de Groq en el entorno actual.
 - [x] Taller fijo y órdenes anteriores dentro del taller. Servidor y visor fijos en taller, panel sin selector, alias en live/fox.mjs. Prueba aislada con estado de esclusa, cambio directo, PATCH de rotación, seis nombres y fianza en cero. Se mantuvo taller y rotación 0.
 - [x] Inactividad animada, dubstep, reto y sueño. Selección sin repetir, boceto progresivo, cubo articulado, cola, ventanal, público y baile con 13,7 s de dubstep original. Reloj simulado 20 veces hasta 188 s con comentario a 30, reto a 60, sueño a 180 y despertar. Verificados cubo, baile con audio y boceto en Chromium.
-- [ ] Seis reacciones del chat.
+- [x] Seis reacciones del chat. Probados con eventos de comentarios normalizados y por el simulador. «Píntame» entra como request sin caducar como saludo, con avatar y audio Ogg por SSE. Una flor con inicial y colores según el nombre sustituye fotos ausentes. Verificados los gestos y el dibujo sin foto en Chromium.
 - [ ] Taller con vida.
 - [ ] Celebración de regalos.
 - [ ] Pista rotativa.
 
-Siguiente paso · Conectar los seis comandos, foto y alternativa por nombre.
+Siguiente paso · Dar vida al ventanal, la taza y la lámpara.

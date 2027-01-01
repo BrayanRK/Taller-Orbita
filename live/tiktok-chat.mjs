@@ -3,6 +3,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent, UserOfflineError } from 'tiktok-live-connector';
 
+function avatarOf(u){
+ const photos=[u.avatarMedium,u.avatarLarge,u.avatarThumb,u.profilePicture];
+ return photos.flatMap(p=>p?.urlList||[]).find(url=>url.startsWith('https://'));
+}
+
 export function commentEvent(message, since=0) {
  const user=message.user;
  const text=message.content || message.comment;
@@ -16,7 +21,7 @@ export function commentEvent(message, since=0) {
  const msgId=String(message.common?.msgId||'');
  const id=msgId && msgId!=='0'?msgId:timestamp>0?createHash('sha256').update(JSON.stringify([userId,timestamp,text])).digest('hex'):null;
  if(!id)return;
- return {type:'comment',id,userId:String(userId),handle,name:user.nickname || handle,text};
+ return {type:'comment',id,userId:String(userId),handle,name:user.nickname || handle,text,avatar:avatarOf(user)};
 }
 
 export function joinEvent(msg){
@@ -25,8 +30,7 @@ export function joinEvent(msg){
  if(msg.action!==1 && !(Number(msg.action||0)===0 && /enter|join/i.test(key)))return;
  const name=u?.displayId || u?.uniqueId || u?.nickname;
  if(!name)return;
- const photos=[u?.avatarMedium,u?.avatarLarge,u?.avatarThumb,u?.profilePicture];
- const avatar=photos.flatMap(p=>p?.urlList||[]).find(url=>url.startsWith('https://'));
+ const avatar=avatarOf(u);
  return {type:'join',id:msg.common?.msgId||randomUUID(),userId:String(u.id||msg.userId||name),name,avatar};
 }
 
@@ -34,8 +38,7 @@ export function followEvent(message){
  const u=message.user;
  const name=u?.displayId || u?.uniqueId || u?.nickname;
  if(!name)return;
- const photos=[u.avatarMedium,u.avatarLarge,u.avatarThumb,u.profilePicture];
- const avatar=photos.flatMap(p=>p?.urlList||[]).find(url=>url.startsWith('https://'));
+ const avatar=avatarOf(u);
  return {type:'follow',id:message.common?.msgId||randomUUID(),userId:String(u.id||name),name,avatar};
 }
 

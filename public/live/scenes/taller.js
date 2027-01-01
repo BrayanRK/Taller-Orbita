@@ -270,7 +270,35 @@ export default {
    if(y===1)for(let k=0;k<9;k++)block(row,colors[k%6],(k%3-1)*.212,.11,(Math.floor(k/3)-1)*.212,.185,.018,.185);
    return row;
   });
+  const mug=group(root,.134,-1.056,1.36);
+  const rest=mug.position.clone(),sipAt=new T.Vector3(-.94,.77,1.65),grip=new T.Vector3(.53,.84,0);
+  cylinder(mug,0x17abb2,0,0,0,.171,.139,.326);
+  cylinder(mug,cream,0,.16,0,.178,.174,.041);
+  cylinder(mug,0x431d22,0,.181,0,.153,.153,.01);
+  ring(mug,0x17abb2,.178,.012,0,.088,.029,12);
+  const star=group(root);star.visible=false;
+  for(let i=0;i<4;i++)block(star,basic(0xfff4ac),0,0,0,.043,i%2?.24:.49,.03).rotation.z=i*tau/8;
+  glow(star,0,0,0,.99,0xffba21,.95);
   const routines={
+   cafe(p,arc,r){
+    const sip=r.smoothstep(.04,.34,p)*(1-r.smoothstep(.63,.96,p));
+    mug.position.copy(rest).lerp(sipAt,sip);
+    mug.rotation.z=.26*sip;r.brush.visible=false;
+    r.tip.copy(mug.position).add(grip);
+    r.head.rotation.set(.28-.21*sip,.24*(1-sip),-.09*sip);
+   },
+   estrella(p,arc,r){
+    star.visible=true;star.scale.setScalar(arc);
+    r.tip.set(.03,1.06+1.25*arc,1.01);
+    star.position.copy(r.tip);
+    r.head.rotation.set(-.42*arc,.55*arc,.07*arc);
+   },
+   susto(p,arc,r){
+    const jump=Math.sin(Math.PI*Math.min(1,p*3));
+    r.troupe.position.set(-.33*arc,.73*jump,.08*arc);
+    r.head.rotation.z=.15*arc*Math.sin(35*p);
+    r.left.rotation.z=-.48-1.8*jump;r.tip.y+=.84*jump;
+   },
    cubo(p,arc,r){
     cube.visible=true;r.brush.visible=false;
     cube.scale.setScalar(Math.min(1,arc*4));
@@ -349,11 +377,13 @@ export default {
     if(s.background!=='#44354b' && map===sky)orbit.material.color.lerp(tint,.36);
    },
    onCommand(cmd,job,ctx){
+    if(cmd==='susto')rig.emote('sorpresa');
     if(cmd!=='luz')return false;
     lampOn=!lampOn;ctx.sfx('radio');return true;
    },
    onIdleEnd(){
-    cube.visible=false;rig.brush.visible=true;
+    star.visible=cube.visible=false;rig.brush.visible=true;
+    mug.position.copy(rest);mug.rotation.z=0;
     rig.left.rotation.set(-.31,0,-.48);rig.artist.rotation.y=.065;
     knocks=taps=0;door.rotation.z=0;antenna.rotation.z=-.33;},
    getCameraTarget(id){

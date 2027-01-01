@@ -69,7 +69,7 @@ export function fallbackReaction(job){
 }
 
 const aliases=new Map(Object.entries({
- taller:'pincel',cocina:'radio',tostada:'radio',esclusa:'puerta',escotilla:'puerta',alarma:'salto',
+ taller:'pincel',cocina:'cafe',tostada:'cafe',esclusa:'puerta',escotilla:'puerta',alarma:'susto',
  paseo:'flotar',basura:'flotar',cable:'flotar',galeria:'mirar',curador:'mirar',oficina:'pista',
  sello:'pista',libertad:'salto',playa:'salto'
 }));
@@ -90,6 +90,8 @@ export function detectSceneCommand(text){
 
 export function detectCommand(text){
  const low=String(text||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+ const cue=low.match(/\b(pintame|baila|cubo|cafe|estrella|susto)\b/);
+ if(cue)return cue[1];
  if(/\b(tostada|tostadora|pan)\b/.test(low))return 'tostada';
  if(/\b(escotilla|palanca|compuerta)\b/.test(low))return 'escotilla';
  if(/\b(alarma|sirena|roja)\b/.test(low))return 'alarma';
@@ -108,6 +110,14 @@ export function detectCommand(text){
  return null;
 }
 
+const cues={
+ pintame:['¡a posar! Te voy a pintar bajo las estrellas.','¡te toca! Quietico ese flequillo.'],
+ baila:['¡súbale a ese bajo!','¿vos también bailás con el pincel?'],
+ cubo:['¡pilas con la ficha amarilla!','con tres giros lo resuelvo. O lo empeoro.'],
+ cafe:['un tintico y seguimos. ¿Querés?','¡ojo que está caliente!'],
+ estrella:['¡pedí un deseo, rápido!','esa estrella te la guardo.'],
+ susto:['¡ay! Casi me trago el pincel.','¡qué susto! Se me erizó la cola.']
+};
 function localAnswer(job,history){
  const text=job.comment||'';
  if(!text)return fallbackReaction(job);
@@ -128,8 +138,8 @@ export async function reply(job,memory,world){
  const history=memory.get(job.userId)||[],recent=recentRoom.get(memory)||[];
  const event=job.comment || (job.type==='gift'?'Regalo recibido: '+job.gift+'. Agradece el regalo y celebra.':'Acaba de seguirte. Agradece y anuncia el retrato.');
  const message={role:'user',content:event};
- const direct=job.actionLine || (/\b(eres|sos)\b.*\b(ia|inteligencia artificial|bot|robot)\b/i.test(event)?localAnswer(job,history):'');
- let text=direct;
+ let text=/\b(eres|sos)\b.*\b(ia|inteligencia artificial|bot|robot)\b/i.test(event)
+  ?localAnswer(job,history):cues[job.cmd]?nextFromBag(job.cmd,cues[job.cmd]):'';
  if(!text && hasAiProvider()){
   const context={escena:world.scene,humor:world.mood,fianza:world.fianza,retratos:world.portraits,testigos:world.witnesses.slice(-4).map(n=>safe(n,'artista')),accion:job.cmd,evitaRepetir:recent.slice(-5)};
   try{
