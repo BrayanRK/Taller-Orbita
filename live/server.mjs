@@ -1,6 +1,6 @@
 import dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
-import {reply,welcomeLine,workshopRoutine,safe} from './fox.mjs';
+import {reply,workshopRoutine,safe} from './fox.mjs';
 import {synthesizeEdgeOgg} from './edge-tts.mjs';
 import {openFollowHistory} from './follow-history.mjs';
 import {openChatHistory} from './chat-history.mjs';
@@ -201,12 +201,8 @@ async function dispatch(){
    const customTemplate=job.type==='gift'?settings.thanks!==defaults.thanks:settings.greeting!==defaults.greeting;
    const memory=session.memory;
    let phrase=safe(template.replaceAll('{nombre}',()=>String(job.name||'')).replaceAll('{regalo}',()=>String(job.gift||'')));
-   if(job.comment){
+   if(job.comment || !customTemplate){
     phrase=await reply(job,memory,world);
-   }else if((job.type==='follow' || job.type==='gift') && !customTemplate){
-    phrase=await reply(job,memory,world);
-   }else if(!customTemplate){
-    phrase=welcomeLine(job.name);
    }
    phrase=safe(phrase,'¿Qué pintamos hoy?')||'¿Qué pintamos hoy?';
    if(session.memory!==memory)continue;

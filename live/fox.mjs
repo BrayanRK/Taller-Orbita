@@ -65,6 +65,9 @@ export function fallbackReaction(job){
   const raw=nextFromBag('gift',GIFT_FALLBACKS).replaceAll('{regalo}',()=>forVoice(job.gift||'el regalo'));
   return addressViewer(job.name,raw);
  }
+ if(job.type==='welcome' || job.type==='join'){
+  return addressViewer(job.name,nextFromBag('welcome',WELCOME_LINES));
+ }
  return addressViewer(job.name,nextFromBag('follow',FOLLOW_FALLBACKS));
 }
 
@@ -136,7 +139,13 @@ function localAnswer(job,history){
 
 export async function reply(job,memory,world){
  const history=memory.get(job.userId)||[],recent=recentRoom.get(memory)||[];
- const event=job.comment || (job.type==='gift'?'Regalo recibido: '+job.gift+'. Agradece el regalo y celebra.':'Acaba de seguirte. Agradece y anuncia el retrato.');
+ const event=job.comment || (
+  job.type==='gift'?'Regalo recibido: '+job.gift+'. Agradece el regalo y celebra en una frase breve.':
+  job.type==='follow'?'Acaba de seguirte. Agradece y anuncia su retrato en una frase breve.':
+  job.type==='join'?'Acaba de entrar al taller y le vas a hacer un retrato rápido. Salúdalo en una frase muy breve.':
+  'Acaba de entrar al directo. Dale una bienvenida muy breve (una sola frase corta) y natural.'
+ );
+ const isQuickGreeting=!job.comment;
  const message={role:'user',content:event};
  let text=/\b(eres|sos)\b.*\b(ia|inteligencia artificial|bot|robot)\b/i.test(event)
   ?localAnswer(job,history):cues[job.cmd]?nextFromBag(job.cmd,cues[job.cmd]):'';
@@ -144,8 +153,9 @@ export async function reply(job,memory,world){
   const context={escena:world.scene,humor:world.mood,fianza:world.fianza,retratos:world.portraits,testigos:world.witnesses.slice(-4).map(n=>safe(n,'artista')),accion:job.cmd,evitaRepetir:recent.slice(-5)};
   try{
    const answer=await askPool([{role:'system',content:SYSTEM_PROMPT+' '+JSON.stringify(context)},...history,message]);
-   text=safe(answer).match(/[^.!?…]+[.!?…]*/gu)?.slice(0,2).join('').trim();
-   if(text?.length>185)text='';
+   const sentences=safe(answer).match(/[^.!?…]+[.!?…]*/gu);
+   text=sentences?.slice(0,isQuickGreeting?1:2).join('').trim();
+   if(text?.length>(isQuickGreeting?120:185))text='';
   }catch{/* Keep the turn even when a provider is unavailable. */}
  }
  text=text||localAnswer(job,history);
