@@ -8,6 +8,13 @@ function avatarOf(u){
  return photos.flatMap(p=>p?.urlList||[]).find(url=>url.startsWith('https://'));
 }
 
+function visibleNameOf(u){
+ const handle=String(u?.displayId||u?.uniqueId||'').trim();
+ const nick=String(u?.nickname||'').trim();
+ // Prefer the visible display name when it contains readable letters or numbers.
+ return /[\p{L}\p{N}]/u.test(nick)?nick:(handle||nick);
+}
+
 export function commentEvent(message, since=0) {
  const user=message.user;
  const text=message.content || message.comment;
@@ -21,14 +28,14 @@ export function commentEvent(message, since=0) {
  const msgId=String(message.common?.msgId||'');
  const id=msgId && msgId!=='0'?msgId:timestamp>0?createHash('sha256').update(JSON.stringify([userId,timestamp,text])).digest('hex'):null;
  if(!id)return;
- return {type:'comment',id,userId:String(userId),handle,name:user.nickname || handle,text,avatar:avatarOf(user)};
+ return {type:'comment',id,userId:String(userId),handle,name:visibleNameOf(user)||handle,text,avatar:avatarOf(user)};
 }
 
 export function joinEvent(msg){
  const u=msg.user;
  const key=msg.common?.displayText?.key||'';
  if(msg.action!==1 && !(Number(msg.action||0)===0 && /enter|join/i.test(key)))return;
- const name=u?.displayId || u?.uniqueId || u?.nickname;
+ const name=visibleNameOf(u);
  if(!name)return;
  const avatar=avatarOf(u);
  return {type:'join',id:msg.common?.msgId||randomUUID(),userId:String(u.id||msg.userId||name),name,avatar};
@@ -36,7 +43,7 @@ export function joinEvent(msg){
 
 export function followEvent(message){
  const u=message.user;
- const name=u?.displayId || u?.uniqueId || u?.nickname;
+ const name=visibleNameOf(u);
  if(!name)return;
  const avatar=avatarOf(u);
  return {type:'follow',id:message.common?.msgId||randomUUID(),userId:String(u.id||name),name,avatar};

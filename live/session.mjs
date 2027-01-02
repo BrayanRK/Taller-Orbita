@@ -80,7 +80,7 @@ export class LiveSession{
    const optedIn=paint||norm==='quiéreme'||norm==='quiereme';
    if(optedIn)this.participants.add(e.userId);
    if(s.greetingMode==='keyword' && !cmd && !(optedIn || this.participants.has(e.userId)))return null;
-   const job={type:paint?'request':'greeting',cmd,avatar:e.avatar,name:e.handle||e.name,userId:e.userId,comment:text.slice(0,500),optedIn,priority:0};
+   const job={type:paint?'request':'greeting',cmd,avatar:e.avatar,name:e.name||e.handle,userId:e.userId,comment:text.slice(0,500),optedIn,priority:0};
    this.enqueue(job);
    return job;
   }

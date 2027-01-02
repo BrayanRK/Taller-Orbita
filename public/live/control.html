@@ -152,6 +152,15 @@ output{display:block;margin-top:10px;min-height:1.2em;font-size:12px;color:var(-
       <output id="simStatus" aria-live="polite"></output>
     </fieldset>
 
+    <fieldset id="mobileBox"><legend>Móvil y encendido</legend>
+      <div id="mobileUrls"><small>Detectando direcciones de red local...</small></div>
+      <div class="row">
+        <button type="button" id="btnOpenMobileObs" class="ghost">Abrir escena móvil</button>
+        <button type="button" id="btnShutdown" class="ghost" style="border-color:var(--warn);color:var(--warn)">Apagar Fox</button>
+      </div>
+      <output id="powerStatus" aria-live="polite"></output>
+    </fieldset>
+
     <fieldset id="scenesBox"><legend>Fianza del taller</legend>
       <input type="hidden" id="scene"><input type="number" hidden id="sceneAutoMinutes"><input type="hidden" id="sceneOrder">
       <div class="row">
@@ -254,11 +263,51 @@ function rule(r={id:'',priority:1,animation:'retrato'}){
  const [id,priority,animation,remove]=row.children;id.value=r.id;priority.value=r.priority;animation.value=r.animation;remove.onclick=()=>row.remove();by('rules').append(row);
 }
 const state=await(await fetch('/state')).json();
+let lastMobileKey='';
+function renderMobileInfo(s){
+ const box=by('mobileUrls');
+ if(!box)return;
+ const info=s.server;
+ const key=JSON.stringify(info||null);
+ if(key===lastMobileKey)return;
+ lastMobileKey=key;
+ if(!info || !info.mobileEnabled){
+  box.innerHTML='<small>Acceso Wi-Fi desde el móvil desactivado (<code>ORBITA_HOST='+(info?info.host:'127.0.0.1')+'</code> en <code>.env</code>). Cámbialo a <code>ORBITA_HOST=0.0.0.0</code> y reinicia Fox.</small>';
+  return;
+ }
+ const list=info.mobileUrls||[];
+ if(!list.length){
+  box.innerHTML='<small>No se detectó IP de red local (Wi-Fi / LAN).</small>';
+  return;
+ }
+ box.replaceChildren(...list.map(item=>{
+  const wrap=document.createElement('div');
+  wrap.className='row';
+  const label=document.createElement('small');
+  label.style.margin='0';
+  label.style.flex='1 1 220px';
+  const obsA=document.createElement('a');
+  obsA.href=item.obs;obsA.target='_blank';obsA.textContent=item.obs;obsA.style.color='var(--ink)';
+  const ctlA=document.createElement('a');
+  ctlA.href=item.control;ctlA.target='_blank';ctlA.textContent=item.control;ctlA.style.color='var(--ink)';
+  label.append('Escena: ',obsA,document.createElement('br'),'Panel: ',ctlA);
+  const copyBtn=document.createElement('button');
+  copyBtn.type='button';copyBtn.className='ghost';copyBtn.textContent='Copiar escena';
+  copyBtn.onclick=async()=>{
+   try{await navigator.clipboard.writeText(item.obs);by('powerStatus').textContent='Copiado: '+item.obs;uiSfx('ok');}
+   catch{by('powerStatus').textContent=item.obs;uiSfx('toggle');}
+   flash(by('powerStatus'));
+  };
+  wrap.append(label,copyBtn);
+  return wrap;
+ }));
+}
 function showState(s){
  by('status').textContent=s.connection+' · Entradas: '+s.entries+' · Comentarios: '+s.comments+' · Follows: '+s.follows+' · Follows sin foto: '+s.missingAvatar;
  if(s.world){
   by('worldStatus').textContent='Escena: '+s.world.scene+' · Fianza: '+s.world.fianza+' CR · Humor: '+s.world.mood+' · Retratos hoy: '+s.world.portraits;
  }
+ renderMobileInfo(s);
 }
 showState(state);
 const keys=Object.keys(state.settings).filter(k=>k!=='giftRules');
@@ -301,6 +350,21 @@ by('btnConnectLive').onclick=async()=>{
 by('btnResetFianza').onclick=async()=>{
  const r=await fetch('/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'resetFianza'})});
  if(r.ok){by('sceneStatus').textContent='Fianza reiniciada a 100 CR.';showState(await(await fetch('/state')).json());uiSfx('ok');flash(by('sceneStatus'));}
+};
+by('btnOpenMobileObs').onclick=()=>window.open('/obs?movil=1','_blank');
+by('btnShutdown').onclick=async()=>{
+ if(!confirm('¿Apagar el servidor Fox LIVE?'))return;
+ by('powerStatus').textContent='Apagando Fox...';
+ try{
+  const r=await fetch('/shutdown',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  if(!r.ok)throw Error();
+  by('powerStatus').textContent='Fox se está apagando. Para volver a encenderlo, usa Prender Fox / Iniciar-Fox.cmd.';
+  by('status').textContent='Servidor apagado';
+  uiSfx('ok');flash(by('powerStatus'));
+ }catch{
+  by('powerStatus').textContent='No se pudo apagar Fox desde el panel.';
+  uiSfx('error');
+ }
 };
 by('btnPayFianza').onclick=async()=>{
  const r=await fetch('/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'setFianza',fianza:0})});

@@ -48,7 +48,8 @@ export function forVoice(value){
 }
 
 export function addressViewer(rawName,answer){
- const name=forVoice(rawName||'amigo').replace(/^@/,'').trim().slice(0,48)||'amigo';
+ const clean=forVoice(String(rawName||'amigo').normalize('NFKC').replace(/\p{Extended_Pictographic}/gu,' ')).replace(/^@/,'').trim().slice(0,48);
+ const name=/[\p{L}\p{N}]/u.test(clean)?clean:(forVoice(rawName||'amigo').replace(/^@/,'').trim().slice(0,48)||'amigo');
  const text=forVoice(answer).normalize('NFC');
  const escaped=name.normalize('NFC').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const mention=new RegExp('(?<![\\p{L}\\p{N}])@?'+escaped+'(?![\\p{L}\\p{N}])','iu');

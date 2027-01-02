@@ -110,7 +110,8 @@ function resolveStaticFile(pathname){
 const state=()=>({
  generation,activity,connection,
  entries:session.entries,comments:session.comments,follows:session.follows,missingAvatar:session.missingAvatar,
- settings,world
+ settings,world,
+ server:{port:PORT,host:HOST,mobileEnabled:MOBILE_ENABLED,mobileUrls:MOBILE_ENABLED?lanAddresses().map(ip=>({ip,obs:'http://'+ip+':'+PORT+'/obs?movil=1',control:'http://'+ip+':'+PORT+'/control'})):[]}
 });
 const emit=(res)=>res.write('event: state\ndata: '+JSON.stringify(state())+'\n\n');
 const emitWorld=(res)=>res.write('event: world\ndata: '+JSON.stringify(world)+'\n\n');
@@ -169,7 +170,7 @@ function applyWorldEvent(ev){
   world.portraits++;
   if(ev.type==='gift')lastGiftAt=now;
   if(ev.name){
-   const label='@'+String(ev.name).replace(/^@/,'').slice(0,24);
+   const label=String(ev.name).replace(/^@/,'').slice(0,24);
    world.witnesses=[...world.witnesses.filter(w=>w!==label),label].slice(-8);
   }
   broadcastReaction(ev.type);
@@ -319,7 +320,18 @@ setInterval(updateMood,10000).unref();
 
 const PORT=Number(process.env.ORBITA_PORT)||4175;
 const HOST=process.env.ORBITA_HOST||'0.0.0.0';
+const MOBILE_ENABLED=!['127.0.0.1','localhost','::1'].includes(HOST);
 const ALLOWED_HOSTS=new Set(['127.0.0.1:'+PORT,'localhost:'+PORT]);
+
+let shuttingDown=false;
+function shutdownServer(){
+ if(shuttingDown)return;
+ shuttingDown=true;
+ if(providerAbort)providerAbort.abort();
+ for(const c of clients)c.end();
+ server.close(()=>process.exit(0));
+ setTimeout(()=>process.exit(0),500).unref();
+}
 
 function isLanHost(host){
  if(!host)return false;
@@ -332,12 +344,13 @@ function isLanHost(host){
 
 function lanAddresses(){
  const ips=[];
- for(const list of Object.values(os.networkInterfaces())){
+ for(const [name,list] of Object.entries(os.networkInterfaces())){
+  if(/^(docker|br-|veth|virbr|tun|tap)/i.test(name))continue;
   for(const info of list||[]){
    if(info.family==='IPv4' && !info.internal)ips.push(info.address);
   }
  }
- return ips;
+ return ips.sort((a,b)=>(a.startsWith('192.168.')?0:1)-(b.startsWith('192.168.')?0:1));
 }
 
 const server=http.createServer(async(req,res)=>{
@@ -387,6 +400,12 @@ const server=http.createServer(async(req,res)=>{
     }
    }
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({ok:true,...item,audio}));
+   return;
+  }
+  if(req.method==='POST' && pathname==='/shutdown'){
+   if(req.headers.origin!=='http://'+req.headers.host || req.headers['content-type']!=='application/json'){res.writeHead(403).end();return;}
+   res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true}));
+   setTimeout(shutdownServer,150).unref();
    return;
   }
   if(req.method==='POST' && pathname==='/scene'){
@@ -478,5 +497,5 @@ const server=http.createServer(async(req,res)=>{
 });
 
 for(const sig of ['SIGINT','SIGTERM']){
- process.on(sig,()=>{for(const c of clients)c.end();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),500).unref();});
+ process.on(sig,shutdownServer);
 }

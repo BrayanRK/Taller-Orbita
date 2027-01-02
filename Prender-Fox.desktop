@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Prender Fox LIVE
+Comment=Inicia, reinicia o apaga el servidor Fox LIVE (PC y móvil)
+Exec=/home/brayanrk/Fox-LIVE/Iniciar-Fox.sh
+Path=/home/brayanrk/Fox-LIVE
+Icon=/home/brayanrk/Fox-LIVE/public/live/orbita-192.png
+Terminal=true
+Categories=Utility;AudioVideo;

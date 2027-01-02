@@ -214,7 +214,7 @@ function drawClue(viewerName,commentText){
  ctx.fillText('PISTA DEL CHAT',192,90);
  ctx.strokeRect(48,122,288,180);
  ctx.font='600 22px system-ui';
- ctx.fillText('@'+String(viewerName||'amigo').slice(0,22),192,165);
+ ctx.fillText(String(viewerName||'amigo').replace(/^@/,'').slice(0,22),192,165);
  ctx.font='italic 19px Georgia';
  const snippet=String(commentText||'').slice(0,26);
  ctx.fillText(snippet,192,225,250);
@@ -318,7 +318,7 @@ function showViewer(job){
  const info=document.createElement('span');
  info.className='vtext';
  const b=document.createElement('b');
- b.textContent='@'+String(job.name).replace(/^@/,'').slice(0,24);
+ b.textContent=String(job.name).replace(/^@/,'').slice(0,24);
  info.append(b);
  const detail=job.type==='gift'?(' · '+(job.gift||'regalo'))
   :job.type==='request'?' · en el lienzo'
@@ -857,7 +857,7 @@ renderer.setAnimationLoop(ms=>{
      for(const x of [24,360])for(const y of [24,416])ctx.fillText('✦',x,y+11);
      ctx.restore();
     }
-    ctx.fillStyle='#583747';ctx.font='italic 26px Georgia';ctx.fillText('@'+d.job.name,32,400,320);
+    ctx.fillStyle='#583747';ctx.font='italic 26px Georgia';ctx.fillText(String(d.job.name).replace(/^@/,''),32,400,320);
     texture.needsUpdate=true;flight.visible=true;page.visible=false;
    }
    if(a>.65 && !d.whooshed){d.whooshed=true;sfx('whoosh');}
